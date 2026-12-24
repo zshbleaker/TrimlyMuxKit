@@ -172,7 +172,7 @@ struct PCMConverterTests {
                     return slice(Self.source, $0)
                 }
             }
-            await #expect(throws: MuxError.cancelled) { try await task.value }
+            await #expect(throws: CancellationError.self) { try await task.value }
 
             var asked = 0
             #expect(throws: MuxError.cancelled) {
@@ -182,6 +182,26 @@ struct PCMConverterTests {
                 }
             }
             #expect(try files(in: directory) == ["in.pcm"])
+        }
+    }
+
+    @Test("what the read closure throws to stop depends on whether the task was cancelled", arguments: [false, true])
+    func readStops(cancels: Bool) async throws {
+        try await withTemporaryDirectory { directory in
+            let output = directory.appending(component: "out.wav")
+            let task = Task {
+                try await PCMConverter.writeWAV(byteCount: 4, format: Self.stereo, to: output) { _ in
+                    if cancels { withUnsafeCurrentTask { $0?.cancel() } }
+                    throw MuxError.cancelled
+                }
+            }
+            if cancels {
+                await #expect(throws: CancellationError.self) { try await task.value }
+            } else {
+                await #expect(throws: MuxError.cancelled) { try await task.value }
+            }
+            let left = try files(in: directory)
+            #expect(left.isEmpty)
         }
     }
 

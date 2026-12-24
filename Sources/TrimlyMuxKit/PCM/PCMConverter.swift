@@ -92,7 +92,7 @@ public enum PCMConverter {
     /// - Throws: ``MuxError/invalidPCMFormat(_:)``, ``MuxError/emptyPCM``,
     ///   ``MuxError/tooLargeForWAV``, ``MuxError/truncated(offset:)`` if `read` returns
     ///   too few bytes, ``MuxError/malformed(_:)`` if it returns too many,
-    ///   ``MuxError/cancelled`` if the task is cancelled, and what `read` and writing
+    ///   `CancellationError` if the task is cancelled, and what `read` and writing
     ///   throw.
     public static func writeWAV(
         byteCount: Int64,
@@ -101,13 +101,13 @@ public enum PCMConverter {
         read: (Range<Int64>) async throws -> Data
     ) async throws {
         let layout = try WAVLayout(format: format, byteCount: byteCount)
-        if Task.isCancelled { throw MuxError.cancelled }
+        try Task.checkCancellation()
         let file = WAVFileQueue()
         do {
             try await file.open(layout: layout, destination: destination)
             var offset: Int64 = 0
             while let range = layout.chunk(at: offset) {
-                if Task.isCancelled { throw MuxError.cancelled }
+                try Task.checkCancellation()
                 let samples = try await read(range)
                 guard samples.count >= range.count else { throw MuxError.truncated(offset: offset) }
                 // More than was asked for is not the start of the range with something
@@ -118,10 +118,12 @@ public enum PCMConverter {
                 try await file.append(samples)
                 offset = range.upperBound
             }
-            if Task.isCancelled { throw MuxError.cancelled }
+            try Task.checkCancellation()
             try await file.finish()
         } catch {
             await file.discard()
+            // `read` may use what stops with `MuxError.cancelled`.
+            if case MuxError.cancelled = error { try Task.checkCancellation() }
             throw error
         }
     }

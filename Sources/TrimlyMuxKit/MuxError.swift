@@ -16,8 +16,12 @@ public enum MuxError: Error, Equatable, Sendable {
     /// which none can be played counts as well, even if its sound could be, so that
     /// a film does not open as a sound file.
     case noPlayableTracks
-    /// The work was asked to stop, by cancelling the task or by a closure that says so:
-    /// a scan, the wait for one, or a conversion.
+    /// The work was asked to stop: a closure such as `isCancelled` said so, or a
+    /// ``MuxByteReader`` threw this to stop what reads from it. The blocking calls
+    /// throw it for a cancelled task, too. The asynchronous ones,
+    /// ``MuxMovieCache/movie(for:policy:progress:)`` and
+    /// ``PCMConverter/writeWAV(byteCount:format:to:read:)``, throw `CancellationError`
+    /// when their task is cancelled.
     case cancelled
     /// Only a cached index was asked for, and there is none.
     case indexNotCached

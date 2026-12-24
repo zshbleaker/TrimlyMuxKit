@@ -176,6 +176,27 @@ struct MuxMovieCacheTests {
         #expect(throws: MuxError.cancelled) { try memoryCache().waitForMovie(for: file, isCancelled: { true }) }
         #expect(!opened.value)
     }
+
+    @Test("a task that is cancelled from the start gets a CancellationError, and nothing is opened")
+    func cancelledTaskBefore() async {
+        let opened = Shared(false)
+        let file = MuxSource(name: "a", format: .matroska) {
+            opened.value = true
+            return MuxDataReader(Data())
+        }
+        let task = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return try await memoryCache().movie(for: file)
+        }
+        await #expect(throws: CancellationError.self) { try await task.value }
+        #expect(!opened.value)
+    }
+
+    @Test("a reader that says the work was stopped is heard, when the task was not cancelled")
+    func readerStops() async throws {
+        let file = source(StoppingReader(length: 1 << 20))
+        await #expect(throws: MuxError.cancelled) { try await memoryCache().movie(for: file) }
+    }
 }
 
 /// Several callers at once.
@@ -228,7 +249,7 @@ struct SharedScanTests {
         let joined = Task { try await cache.movie(for: source(other), progress: log.handler) }
         #expect(await eventually { !log.all.isEmpty })
         joined.cancel()
-        await #expect(throws: MuxError.cancelled) { try await joined.value }
+        await #expect(throws: CancellationError.self) { try await joined.value }
         #expect(first.isRunning)
         barrier.release()
         _ = try #require(await first.finished()).get()
@@ -262,7 +283,7 @@ struct SharedScanTests {
         #expect(await eventually { !log.all.isEmpty })
         cancelled.value = true
         joined.cancel()
-        await #expect(throws: MuxError.cancelled) { try await joined.value }
+        await #expect(throws: CancellationError.self) { try await joined.value }
         barrier.release()
         let result = try #require(await first.finished())
         #expect(throws: MuxError.cancelled) { try result.get() }
@@ -376,7 +397,7 @@ struct SharedScanTests {
         #expect(await reader.barrier.isHolding())
         task.cancel()
         reader.barrier.release()
-        await #expect(throws: MuxError.cancelled) { try await task.value }
+        await #expect(throws: CancellationError.self) { try await task.value }
         #expect(reader.bytesRead.value < data.count)
     }
 
@@ -417,7 +438,7 @@ struct SharedScanTests {
         let waiting = Task { try await cache.movie(for: source(flac, group: "disk"), progress: log.handler) }
         #expect(await eventually { cache.gate.occupancy(of: "disk").waiting == 1 })
         waiting.cancel()
-        await #expect(throws: MuxError.cancelled) { try await waiting.value }
+        await #expect(throws: CancellationError.self) { try await waiting.value }
         #expect(log.all.isEmpty)
         #expect(first.isRunning)
         barrier.release()
@@ -489,4 +510,10 @@ private final class CancelledReader: MuxByteReader {
         }
         return try base.read(into: buffer, at: offset)
     }
+}
+
+/// Every read says that the work is to stop.
+private struct StoppingReader: MuxByteReader {
+    let length: Int64
+    func read(into buffer: UnsafeMutableRawBufferPointer, at offset: Int64) throws -> Int { throw MuxError.cancelled }
 }

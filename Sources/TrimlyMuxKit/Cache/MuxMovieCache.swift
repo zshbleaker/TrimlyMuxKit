@@ -85,15 +85,20 @@ public final class MuxMovieCache: Sendable {
     ///   - policy: What to do when there is no index.
     ///   - progress: Gets how much of the scan is done, from 0 to 1, on some thread. It
     ///     is not called if there is no scan.
-    /// - Throws: ``MuxError``, with ``MuxError/cancelled`` when the task was cancelled,
-    ///   or what the reader of the source throws.
+    /// - Throws: `CancellationError` when the task was cancelled, ``MuxError``, or what
+    ///   the reader of the source throws. That includes ``MuxError/cancelled`` from the
+    ///   reader, if the task itself was not cancelled.
     public func movie(
         for source: MuxSource,
         policy: Policy = .scanIfNeeded,
         progress: (@Sendable (Double) -> Void)? = nil
     ) async throws -> MuxMovie {
-        try await BlockingWork.run { isCancelled in
-            try self.waitForMovie(for: source, policy: policy, isCancelled: isCancelled, progress: progress)
+        do {
+            return try await BlockingWork.run { isCancelled in
+                try self.waitForMovie(for: source, policy: policy, isCancelled: isCancelled, progress: progress)
+            }
+        } catch MuxError.cancelled where Task.isCancelled {
+            throw CancellationError()
         }
     }
 
@@ -113,7 +118,8 @@ public final class MuxMovieCache: Sendable {
     ///     let the reader throw ``MuxError/cancelled``.
     ///   - progress: Gets how much of the scan is done, from 0 to 1, on some thread. It
     ///     is not called if there is no scan.
-    /// - Throws: ``MuxError``, or what the reader of the source throws.
+    /// - Throws: ``MuxError``, with ``MuxError/cancelled`` once `isCancelled` returns
+    ///   `true`, or what the reader of the source throws.
     @available(*, noasync, message: "This blocks the thread. Use movie(for:policy:progress:).")
     public func waitForMovie(
         for source: MuxSource,
