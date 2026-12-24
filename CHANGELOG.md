@@ -1,0 +1,26 @@
+# Changelog
+
+All notable changes to this package are described here. It follows
+[Semantic Versioning](https://semver.org).
+
+## [1.0.0] - 2026-12-24
+
+### Added
+
+- `MuxAsset`: an `AVURLAsset` of an MKV, MKA, WebM or raw PCM file, from a URL or
+  from a source of your own, for `AVPlayer`, `AVAssetReader`,
+  `AVAssetImageGenerator` and `AVAssetExportSession`.
+- Video in H.264, HEVC, ProRes, VP9 and AV1, and audio in AAC, AC-3, E-AC-3, MP3,
+  MP2, FLAC, ALAC, Opus, Vorbis and PCM, in Matroska and WebM. VP9 and AV1 depend
+  on the device.
+- `MuxMovieCache`: indexing with progress and cancellation, one scan for all who
+  ask for a file, one at a time for each disk or server, and indexes kept on disk
+  by `MuxFileIndexStore` or a `MuxIndexStore` of your own.
+- `MuxByteReader` and `MuxSource` for files that are not on a volume.
+- `MatroskaFile` and `MuxMovie`, to read what a file holds and to serve its movie
+  yourself.
+- `PCMFormat` for raw PCM, and `PCMConverter` to write it as a WAV file.
+- DocC documentation, programs in `Snippets/` and an SMB player in
+  `Examples/SMBPlayer`.
+
+[1.0.0]: https://github.com/zshbleaker/TrimlyMuxKit/releases/tag/1.0.0
