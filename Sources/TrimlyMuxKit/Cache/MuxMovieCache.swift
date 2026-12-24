@@ -38,8 +38,9 @@ public final class MuxMovieCache: Sendable {
         case scanIfNeeded
         /// Throw ``MuxError/indexNotCached``. This suits a list of thumbnails, where
         /// reading each file from front to back would be out of proportion. The header
-        /// of the file may still be read. If the file is being scanned for another
-        /// caller, this waits for the result.
+        /// of the file may still be read. It never waits for a scan: if the file is being
+        /// scanned for another caller, or is about to be, this throws as well, and the
+        /// scan goes on.
         case cachedOnly
     }
 
@@ -212,6 +213,7 @@ extension MuxMovieCache {
             }
         }
         guard request.policy == .scanIfNeeded else { throw MuxError.indexNotCached }
+        build.beginScan()
 
         if !demuxer.skippedTracks.isEmpty {
             let skipped = demuxer.skippedTracks.map { "#\($0.number) \($0.codecID)" }.joined(separator: ", ")
@@ -304,16 +306,18 @@ extension MuxMovieCache {
             case .found(let movie):
                 return movie
             case .join(let build, let caller):
-                let observer = request.progress.map { build.progress.add($0) }
+                // One that does not wait for a scan is not to hear of it either.
+                let mayScan = request.policy == .scanIfNeeded
+                let observer = mayScan ? request.progress.map { build.progress.add($0) } : nil
                 defer {
                     build.removeCaller(caller)
                     if let observer { build.progress.remove(observer) }
                 }
-                guard let result = build.wait(isCancelled: request.isCancelled) else { throw MuxError.cancelled }
+                let result = try build.wait(includingScan: mayScan, isCancelled: request.isCancelled)
                 switch result {
                 case .failure(MuxError.cancelled):
                     continue   // The others gave up, just before this one came.
-                case .failure(MuxError.indexNotCached) where request.policy == .scanIfNeeded:
+                case .failure(MuxError.indexNotCached) where mayScan:
                     continue   // The other one was not to scan. This one is.
                 default:
                     return try result.get()

@@ -265,17 +265,7 @@ struct SharedScanTests {
 
     @Test("one that may scan does so when the one it waited for was not to")
     func joinsCachedOnly() async throws {
-        /// Holds the first look into the store, and has nothing.
-        final class HoldingStore: MuxIndexStore {
-            let barrier = Barrier()
-            func load(key: String) -> Data? {
-                barrier.pass()
-                return nil
-            }
-            func save(_ data: Data, key: String) {}
-            func remove(key: String) {}
-        }
-        let store = HoldingStore()
+        let store = HoldingStore(nil)
         let cache = MuxMovieCache(store: store, log: .disabled)
         let flac = try reader("h264_flac.mkv")
         let first = Task { try await cache.movie(for: source(flac), policy: .cachedOnly) }
@@ -285,6 +275,71 @@ struct SharedScanTests {
         store.barrier.release()
         await #expect(throws: MuxError.indexNotCached) { try await first.value }
         _ = try await second.value
+    }
+
+    @Test("asked for a cached index only, it does not wait for the scan of another, which goes on")
+    func cachedOnlyLeavesScan() async throws {
+        let cache = memoryCache()
+        let (barrier, first) = await heldScan(cache, try reader(), group: "disk")
+        let log = ProgressLog()
+        let other = try reader()
+        let asking = BlockingCall {
+            try cache.waitForMovie(for: source(other, group: "disk"), policy: .cachedOnly, progress: log.handler)
+        }
+        #expect(await eventually(within: 10) { !asking.isRunning })
+        #expect(first.isRunning)
+        barrier.release()
+        let result = try #require(await asking.finished())
+        #expect(throws: MuxError.indexNotCached) { try result.get() }
+        #expect(log.all.isEmpty)
+        _ = try #require(await first.finished()).get()
+        _ = try await cache.movie(for: source(other), policy: .cachedOnly)
+    }
+
+    @Test("nor does it wait for a scan that waits for its turn")
+    func cachedOnlyLeavesQueue() async throws {
+        let cache = memoryCache()
+        let (barrier, first) = await heldScan(cache, try reader(), group: "disk")
+        let flac = try reader("h264_flac.mkv")
+        let waiting = Task { try await cache.movie(for: source(flac, group: "disk")) }
+        #expect(await eventually { cache.gate.occupancy(of: "disk").waiting == 1 })
+        let asking = BlockingCall { try cache.waitForMovie(for: source(flac, group: "disk"), policy: .cachedOnly) }
+        #expect(await eventually(within: 10) { !asking.isRunning })
+        #expect(first.isRunning)
+        #expect(cache.gate.occupancy(of: "disk").waiting == 1)
+        barrier.release()
+        let result = try #require(await asking.finished())
+        #expect(throws: MuxError.indexNotCached) { try result.get() }
+        _ = try #require(await first.finished()).get()
+        _ = try await waiting.value
+    }
+
+    @Test("it leaves when the scan begins, but shares the look into the store before")
+    func cachedOnlySharesStore() async throws {
+        let data = try MKVFixtures.data("prores_pcm.mkv")
+        let index = try MKVFixtures.index("prores_pcm.mkv").1.encoded()
+        for stored in [index, nil] {
+            let store = HoldingStore(stored)
+            let cache = MuxMovieCache(store: store, log: .disabled)
+            let scanning = HoldingReader(data, holdingAt: Int64(data.count / 2))
+            let first = Task { try await cache.movie(for: source(scanning)) }
+            #expect(await store.barrier.isHolding())
+            let asking = BlockingCall { try cache.waitForMovie(for: source(MuxDataReader(data)), policy: .cachedOnly) }
+            try await Task.sleep(for: .milliseconds(200))
+            #expect(asking.isRunning)
+            store.barrier.release()
+            if stored == nil { #expect(await scanning.barrier.isHolding()) }
+            #expect(await eventually(within: 10) { !asking.isRunning })
+            scanning.barrier.release()
+            let result = try #require(await asking.finished())
+            if stored == nil {
+                #expect(throws: MuxError.indexNotCached) { try result.get() }
+            } else {
+                #expect(throws: Never.self) { try result.get() }
+            }
+            #expect(store.loads.value == 1)
+            _ = try await first.value
+        }
     }
 
     @Test("cancelling a task ends its scan")
@@ -370,6 +425,24 @@ struct SharedScanTests {
         #expect(files[0].scanGroup == files[1].scanGroup)
         #expect(files.allSatisfy { $0.modificationDate != nil })
     }
+}
+
+/// Holds the first look into the store until it is released.
+private final class HoldingStore: MuxIndexStore {
+    let barrier = Barrier()
+    let loads = Shared(0)
+    private let index: Data?
+
+    init(_ index: Data?) { self.index = index }
+
+    func load(key: String) -> Data? {
+        loads.update { $0 += 1 }
+        barrier.pass()
+        return index
+    }
+
+    func save(_ data: Data, key: String) {}
+    func remove(key: String) {}
 }
 
 /// Stops at an offset until it is released, and then is cancelled.
