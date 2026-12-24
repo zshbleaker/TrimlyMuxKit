@@ -2,6 +2,9 @@
 public enum MuxFormat: Hashable, Sendable {
     /// Matroska: MKV, MKA and WebM.
     case matroska
+    /// Raw PCM: a file that holds nothing but samples. It does not say what they are,
+    /// nor does its extension, so you have to.
+    case pcm(PCMFormat)
 
     /// The format of files with this extension, in upper or lower case: `mkv`, `mka`
     /// or `webm`. `nil` for any other.

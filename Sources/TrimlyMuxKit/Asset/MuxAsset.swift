@@ -8,6 +8,13 @@ import ObjectiveC
 /// let player = AVPlayer(playerItem: AVPlayerItem(asset: asset))
 /// ```
 ///
+/// A raw PCM file does not say what it holds. So pass its format:
+///
+/// ```swift
+/// let format = PCMFormat(encoding: .int16, sampleRate: 48_000, channels: 2)
+/// let sound = MuxAsset.make(url: rawURL, format: .pcm(format))
+/// ```
+///
 /// To AVFoundation such an asset is a QuickTime movie, so `AVPlayer`,
 /// `AVAssetReader`, `AVAssetImageGenerator` and `AVAssetExportSession` all work with
 /// it. Nothing is converted and no file is written: the asset reads from the source

@@ -22,6 +22,9 @@ import Synchronization
 /// Calls for the same file share one scan. All of them get its progress, and it stops
 /// when all of them are cancelled. Files of the same ``MuxSource/scanGroup``, which for
 /// local files is the volume, are scanned one after the other.
+///
+/// All of this is for Matroska. The movie of a raw PCM file follows from the format and
+/// the length of the file, so it is made anew each time, without a scan.
 public final class MuxMovieCache: Sendable {
     /// The cache used unless you pass another one. It stores indexes in the directory
     /// `TrimlyMuxKit` in the user's `Caches`, with the limits of ``MuxFileIndexStore``.
@@ -40,7 +43,7 @@ public final class MuxMovieCache: Sendable {
         /// reading each file from front to back would be out of proportion. The header
         /// of the file may still be read. It never waits for a scan: if the file is being
         /// scanned for another caller, or is about to be, this throws as well, and the
-        /// scan goes on.
+        /// scan goes on. A raw PCM file needs no index, so its movie is always returned.
         case cachedOnly
     }
 
@@ -136,6 +139,9 @@ public final class MuxMovieCache: Sendable {
         )
         let movie = switch source.format {
         case .matroska: try matroskaMovie(request)
+        // Made from two numbers, in no time. So it is not kept in memory, where it would
+        // only push out movies that took a scan.
+        case .pcm(let format): try MuxMovie(pcm: format, byteCount: file.reader.length)
         }
         return (movie, file.reader)
     }
