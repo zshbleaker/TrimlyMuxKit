@@ -1,14 +1,20 @@
 import Foundation
 
-/// Writes the binary form of a ``MuxSampleIndex``.
+/// Writes the binary form of a ``MuxSampleIndex`` and the header of a WAV file.
 struct LittleEndianWriter {
     private(set) var data = Data()
 
     mutating func uint8(_ value: UInt8) { data.append(value) }
+    mutating func uint16(_ value: UInt16) { withUnsafeBytes(of: value.littleEndian) { data.append(contentsOf: $0) } }
     mutating func uint32(_ value: UInt32) { withUnsafeBytes(of: value.littleEndian) { data.append(contentsOf: $0) } }
     mutating func int32(_ value: Int32) { uint32(UInt32(bitPattern: value)) }
     mutating func uint64(_ value: UInt64) { withUnsafeBytes(of: value.littleEndian) { data.append(contentsOf: $0) } }
     mutating func int64(_ value: Int64) { uint64(UInt64(bitPattern: value)) }
+
+    mutating func fourCC(_ code: StaticString) {
+        precondition(code.utf8CodeUnitCount == 4, "four-character code")
+        data.append(code.utf8Start, count: 4)
+    }
 
     /// First value, then successive differences: offsets and times grow in
     /// small, repetitive steps, which is what LZFSE compresses well.
