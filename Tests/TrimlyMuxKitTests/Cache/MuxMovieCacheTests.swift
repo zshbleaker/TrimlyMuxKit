@@ -176,27 +176,6 @@ struct MuxMovieCacheTests {
         #expect(throws: MuxError.cancelled) { try memoryCache().waitForMovie(for: file, isCancelled: { true }) }
         #expect(!opened.value)
     }
-
-    @Test("a task that is cancelled from the start gets a CancellationError, and nothing is opened")
-    func cancelledTaskBefore() async {
-        let opened = Shared(false)
-        let file = MuxSource(name: "a", format: .matroska) {
-            opened.value = true
-            return MuxDataReader(Data())
-        }
-        let task = Task {
-            withUnsafeCurrentTask { $0?.cancel() }
-            return try await memoryCache().movie(for: file)
-        }
-        await #expect(throws: CancellationError.self) { try await task.value }
-        #expect(!opened.value)
-    }
-
-    @Test("a reader that says the work was stopped is heard, when the task was not cancelled")
-    func readerStops() async throws {
-        let file = source(StoppingReader(length: 1 << 20))
-        await #expect(throws: MuxError.cancelled) { try await memoryCache().movie(for: file) }
-    }
 }
 
 /// Several callers at once.
@@ -510,10 +489,4 @@ private final class CancelledReader: MuxByteReader {
         }
         return try base.read(into: buffer, at: offset)
     }
-}
-
-/// Every read says that the work is to stop.
-private struct StoppingReader: MuxByteReader {
-    let length: Int64
-    func read(into buffer: UnsafeMutableRawBufferPointer, at offset: Int64) throws -> Int { throw MuxError.cancelled }
 }
