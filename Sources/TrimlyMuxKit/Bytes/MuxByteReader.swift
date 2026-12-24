@@ -23,6 +23,12 @@ import Foundation
 /// a shared file position. In turn, whatever takes a reader blocks as well: call
 /// it from a thread or a dispatch queue of your own, not from Swift's cooperative
 /// pool, unless the reader never waits.
+///
+/// ## Stopping
+///
+/// To stop what reads from it, for example while its source is being closed, a reader
+/// throws ``MuxError/cancelled``. If it is the reader of a scan that other callers
+/// wait for, they begin the scan anew with their own readers.
 public protocol MuxByteReader: Sendable {
     /// The length of the file in bytes. It must not change while the reader is in
     /// use.

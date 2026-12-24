@@ -17,6 +17,13 @@ For any other URL you get a plain `AVURLAsset`, so the same call serves all your
 files. ``MuxAsset/canOpen(_:)`` tells which of the two it will be. If the
 extension does not say what a file is, pass `format:`.
 
+A later version may recognize more extensions. An app that wants a fixed list
+compares them itself and passes `format:`.
+
+``MuxAsset`` takes its movies from ``MuxMovieCache/shared``, which stores indexes
+in the user's `Caches`. If your app has a cache of its own, pass it in every call,
+or it ends up with two stores.
+
 Making the asset opens nothing. The first property you load opens the file. For a
 Matroska file whose index is not cached, that scans the whole file first, which
 takes a while for a long film. <doc:IndexingAndCaching> shows how to do that

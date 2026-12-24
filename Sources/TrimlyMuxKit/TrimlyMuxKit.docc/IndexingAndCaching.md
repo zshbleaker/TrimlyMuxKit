@@ -28,7 +28,7 @@ let asset = MuxAsset.make(source: source)   // Opens at once.
 The progress handler is called on any thread. It is not called when there is
 nothing to scan.
 
-Cancel the task to stop the scan:
+Cancel the task to stop the scan. The call then throws `CancellationError`:
 
 ```swift
 let indexing = Task {
@@ -41,7 +41,9 @@ let movie = try await indexing.value
 ```
 
 Callers that ask for the same file share one scan. All of them hear its progress,
-and it stops when all of them have given up. Files of the same
+and it stops when all of them have given up. The scan reads with the reader of the
+call that began it. If that reader throws ``MuxError/cancelled``, the other calls
+begin the scan anew with their own readers. Files of the same
 ``MuxSource/scanGroup``, which for local files is the volume, are scanned one
 after the other.
 
@@ -64,8 +66,9 @@ let store = MuxFileIndexStore(
 let cache = MuxMovieCache(store: store, memoryLimit: 16 << 20)
 ```
 
-Pass it to ``MuxAsset/make(url:format:options:cache:)``. With `store: nil` the
-index is not kept beyond the life of the cache.
+Pass it to every call of ``MuxAsset/make(url:format:options:cache:)``. A call
+without it uses ``MuxMovieCache/shared``, and then there are two stores. With
+`store: nil` the index is not kept beyond the life of the cache.
 
 The cache also keeps movies in memory, 64 MB of them by default. Their headers are
 what takes the room, about 8 MB for a film of two hours. The one used last is

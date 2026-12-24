@@ -14,6 +14,9 @@ public enum MuxFormat: Hashable, Sendable {
 
     /// The format of files with this extension, in upper or lower case: `mkv`, `mka`
     /// or `webm`. `nil` for any other.
+    ///
+    /// A later version may recognize more extensions. For a fixed list, compare the
+    /// extension yourself.
     public init?(pathExtension: String) {
         switch pathExtension.lowercased() {
         case "mkv", "mka", "webm": self = .matroska

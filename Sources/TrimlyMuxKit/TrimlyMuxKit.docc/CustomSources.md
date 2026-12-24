@@ -132,4 +132,8 @@ public static func source(
 An error that your reader throws is passed on as it is by
 ``MuxMovieCache/movie(for:policy:progress:)``. A scan stops between two clusters
 of the file at the earliest, so a read in progress is not interrupted. To end one,
-let the reader throw ``MuxError/cancelled``.
+let the reader throw ``MuxError/cancelled``. If other calls share that scan, they
+begin it anew with their own readers.
+
+A task that is cancelled gets a `CancellationError` from that method. It gets
+``MuxError/cancelled`` only if it was not cancelled and the reader threw it.

@@ -20,7 +20,9 @@ import Synchronization
 /// ```
 ///
 /// Calls for the same file share one scan. All of them get its progress, and it stops
-/// when all of them are cancelled. Files of the same ``MuxSource/scanGroup``, which for
+/// when all of them are cancelled. The scan reads with the reader of the call that began
+/// it. If that reader throws ``MuxError/cancelled``, as it may when its own source is
+/// being closed, the other calls begin the scan anew with their own readers. Files of the same ``MuxSource/scanGroup``, which for
 /// local files is the volume, are scanned one after the other.
 ///
 /// All of this is for Matroska. The movie of a raw PCM file follows from the format and

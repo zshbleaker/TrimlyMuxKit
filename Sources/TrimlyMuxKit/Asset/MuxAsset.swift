@@ -41,12 +41,16 @@ public enum MuxAsset {
     private nonisolated(unsafe) static var anchorKey: UInt8 = 0
 
     /// Whether ``make(url:format:options:cache:)`` recognizes files with this extension.
+    ///
+    /// A later version may recognize more. An app that wants a fixed list compares the
+    /// extensions itself and passes `format:`.
     public static func canOpen(pathExtension: String) -> Bool {
         MuxFormat(pathExtension: pathExtension) != nil
     }
 
     /// Whether ``make(url:format:options:cache:)`` opens this URL itself when it is not
-    /// told the format: a file URL with an extension it recognizes.
+    /// told the format: a file URL with an extension it recognizes. A later version may
+    /// recognize more, see ``canOpen(pathExtension:)``.
     public static func canOpen(_ url: URL) -> Bool {
         url.isFileURL && canOpen(pathExtension: url.pathExtension)
     }
@@ -59,7 +63,9 @@ public enum MuxAsset {
     ///   - format: What the file is. If `nil`, the extension decides, and for a URL that
     ///     ``canOpen(_:)`` does not recognize you get a plain `AVURLAsset`.
     ///   - options: Options for `AVURLAsset`.
-    ///   - cache: Where the movie of the file comes from.
+    ///   - cache: Where the movie of the file comes from. ``MuxMovieCache/shared`` stores
+    ///     indexes in the user's `Caches`. An app with a cache of its own passes it in
+    ///     every call, or it ends up with two stores.
     public static func make(
         url: URL,
         format: MuxFormat? = nil,
@@ -77,7 +83,8 @@ public enum MuxAsset {
     ///   - source: The file. It is opened once for the asset, and closed when the asset
     ///     goes away.
     ///   - options: Options for `AVURLAsset`.
-    ///   - cache: Where the movie of the file comes from.
+    ///   - cache: Where the movie of the file comes from. It is ``MuxMovieCache/shared``
+    ///     unless you pass your own, as for ``make(url:format:options:cache:)``.
     public static func make(
         source: MuxSource,
         options: [String: Any]? = nil,

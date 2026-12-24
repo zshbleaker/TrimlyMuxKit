@@ -16,7 +16,8 @@ let player = AVPlayer(playerItem: AVPlayerItem(asset: asset))
 player.play()
 ```
 
-`movieURL` is a file on a local or mounted volume. The asset is an `AVURLAsset`,
+`movieURL` is a file on a local or mounted volume, recognized by its extension.
+A later version may recognize more; pass `format:` if you need a fixed list. The asset is an `AVURLAsset`,
 so `AVAssetReader`, `AVAssetImageGenerator` and `AVAssetExportSession` work with
 it too. For a file that is not Matroska, `MuxAsset.make` returns a plain
 `AVURLAsset`.
@@ -34,7 +35,9 @@ _ = try await MuxMovieCache.shared.movie(for: source) { fraction in
 let asset = MuxAsset.make(source: source)   // Opens at once.
 ```
 
-Cancelling the task stops the scan.
+Cancelling the task stops the scan, and the call throws `CancellationError`.
+`MuxAsset.make` uses `MuxMovieCache.shared` unless you pass another cache, so an
+app with a cache of its own passes it to every `make` call.
 
 ### Open raw PCM
 
