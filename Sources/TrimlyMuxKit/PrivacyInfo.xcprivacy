@@ -13,7 +13,8 @@
 		<!--
 			The modification date and the size of a media file tell whether its stored index still
 			applies. The file is in the app's container (C617.1) or one the person gave the app access
-			to (3B52.1).
+			to (3B52.1). The stored indexes, in the app's container, are removed by their date of last
+			use (C617.1).
 		-->
 		<dict>
 			<key>NSPrivacyAccessedAPIType</key>
