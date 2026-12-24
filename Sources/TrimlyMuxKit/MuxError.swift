@@ -23,8 +23,8 @@ public enum MuxError: Error, Equatable, Sendable {
     /// a film does not open as a sound file.
     case noPlayableTracks
     /// The work was asked to stop: a closure such as `isCancelled` said so, or a
-    /// ``MuxByteReader`` threw this to stop what reads from it. The blocking calls
-    /// throw it for a cancelled task, too. The asynchronous ones,
+    /// ``MuxByteReader`` threw this to stop what reads from it. A blocking call throws
+    /// it also when a cancelled task is the reason. The asynchronous ones,
     /// ``MuxMovieCache/movie(for:policy:progress:)`` and
     /// ``PCMConverter/writeWAV(byteCount:format:to:read:)``, throw `CancellationError`
     /// when their task is cancelled.
