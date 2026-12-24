@@ -20,6 +20,7 @@ All notable changes to this package are described here. It follows
 - `MatroskaFile` and `MuxMovie`, to read what a file holds and to serve its movie
   yourself.
 - `PCMFormat` for raw PCM, and `PCMConverter` to write it as a WAV file.
+- `MuxError` and `MuxFormat` may gain cases in minor versions.
 - DocC documentation, programs in `Snippets/` and an SMB player in
   `Examples/SMBPlayer`.
 

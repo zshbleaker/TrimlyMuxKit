@@ -92,6 +92,11 @@ never blocks while it waits; `copyNextSampleBuffer()` runs on a thread of its ow
 **Logs hold no paths.** The text of a `MuxLog.Message` names no file, folder or
 server. The source's name goes into `sourceName`, apart from the text.
 
+**Only `MuxError` and `MuxFormat` may grow.** They are `@nonexhaustive`, so a new
+case breaks nobody. Keep the `#if` around the attribute as long as the tools
+version allows a compiler before Swift 6.2.3. A new case of any other public enum
+breaks clients, and waits for a major version.
+
 **The library has no dependencies.** What needs one is an example in a package of
 its own.
 

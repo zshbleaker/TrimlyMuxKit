@@ -1,4 +1,10 @@
 /// A format that AVFoundation cannot open and this library can.
+///
+/// A later minor version may add cases, so a `switch` over them needs an
+/// `@unknown default`.
+#if hasAttribute(nonexhaustive)
+@nonexhaustive
+#endif
 public enum MuxFormat: Hashable, Sendable {
     /// Matroska: MKV, MKA and WebM.
     case matroska

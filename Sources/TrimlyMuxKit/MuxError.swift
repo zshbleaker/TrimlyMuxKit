@@ -3,6 +3,12 @@ import Foundation
 /// Why a file cannot be opened or converted.
 ///
 /// An error that a ``MuxByteReader`` throws is passed on as it is.
+///
+/// A later minor version may add cases, so a `switch` over them needs an
+/// `@unknown default`.
+#if hasAttribute(nonexhaustive)
+@nonexhaustive
+#endif
 public enum MuxError: Error, Equatable, Sendable {
     /// The file is of another format. For Matroska: it is not EBML, or its DocType
     /// is neither `matroska` nor `webm`.
