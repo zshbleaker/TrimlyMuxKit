@@ -31,11 +31,11 @@ extension MatroskaFile {
         public let isEnabled: Bool
         /// Whether a ``MuxMovie`` carries the track.
         ///
-        /// Subtitles never are. Video and audio are if the system has a decoder for
-        /// the codec and the track is not compressed on top of it or encrypted. Two
-        /// codecs depend on the device as well: AV1 needs hardware that decodes it,
-        /// and VP9 a supplemental decoder that the process has to ask for, see
-        /// ``MuxDecoders``.
+        /// Subtitles never are. Video and audio are if the system decodes the codec
+        /// and the track is not compressed on top of it or encrypted. It says nothing
+        /// about the device: AV1 needs hardware that decodes it, and VP9 a
+        /// supplemental decoder that the process has to ask for, see
+        /// ``MuxDecoders``. Both are `true` also where they cannot be decoded.
         public let isPlayable: Bool
         /// The picture, for a video track that describes it.
         public let video: Video?
