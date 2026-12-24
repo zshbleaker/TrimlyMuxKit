@@ -1,3 +1,5 @@
+import Foundation
+
 /// Why a file cannot be opened.
 ///
 /// An error that a ``MuxByteReader`` throws is passed on as it is.
@@ -21,4 +23,19 @@ public enum MuxError: Error, Equatable, Sendable {
     /// The file does not fit into the structures of a QuickTime movie. The text
     /// says what does not fit, for a log.
     case unrepresentable(String)
+}
+
+extension MuxError: LocalizedError {
+    /// A sentence in English.
+    public var errorDescription: String? {
+        switch self {
+        case .unrecognizedFormat: "The file is not in the expected format."
+        case .malformed: "The file is damaged."
+        case .truncated: "The file is incomplete."
+        case .noPlayableTracks: "The file has no video or audio that can be played."
+        case .cancelled: "Opening the file was cancelled."
+        case .indexNotCached: "The file has not been indexed yet."
+        case .unrepresentable: "The file cannot be presented as a movie."
+        }
+    }
 }

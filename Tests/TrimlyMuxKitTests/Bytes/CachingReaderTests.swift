@@ -3,6 +3,7 @@ import Testing
 @testable import TrimlyMuxKit
 
 /// Counts what the cache actually asks the base reader for.
+// Safety: `_calls` and `_bytes` are touched only while `lock` is held.
 private final class BaseReadCounter: MuxByteReader, @unchecked Sendable {
     private let inner: MuxDataReader
     private let lock = NSLock()

@@ -2,6 +2,7 @@ import Foundation
 import TrimlyMuxKit
 
 /// Counts what the demuxer reads.
+// Safety: `_bytesRead` is touched only while `lock` is held.
 final class CountingReader: MuxByteReader, @unchecked Sendable {
     let base: MuxDataReader
     private let lock = NSLock()
@@ -17,6 +18,7 @@ final class CountingReader: MuxByteReader, @unchecked Sendable {
 }
 
 /// Records the furthest byte any read reached.
+// Safety: `_highWater` is touched only while `lock` is held.
 final class HighWaterReader: MuxByteReader, @unchecked Sendable {
     private let base: MuxDataReader
     private let lock = NSLock()

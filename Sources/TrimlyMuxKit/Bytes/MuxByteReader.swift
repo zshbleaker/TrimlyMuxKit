@@ -14,7 +14,7 @@ import Foundation
 /// }
 /// ```
 ///
-/// ``MuxDataReader`` reads from memory.
+/// ``MuxFileReader`` reads a file and ``MuxDataReader`` reads from memory.
 ///
 /// ## Threads
 ///

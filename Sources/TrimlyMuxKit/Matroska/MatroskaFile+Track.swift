@@ -34,7 +34,8 @@ extension MatroskaFile {
         /// Subtitles never are. Video and audio are if the system has a decoder for
         /// the codec and the track is not compressed on top of it or encrypted. Two
         /// codecs depend on the device as well: AV1 needs hardware that decodes it,
-        /// and VP9 a supplemental decoder that the process has to ask for.
+        /// and VP9 a supplemental decoder that the process has to ask for, see
+        /// ``MuxDecoders``.
         public let isPlayable: Bool
         /// The picture, for a video track that describes it.
         public let video: Video?
