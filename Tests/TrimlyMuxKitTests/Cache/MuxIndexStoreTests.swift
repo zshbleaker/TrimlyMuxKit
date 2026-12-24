@@ -41,14 +41,15 @@ struct MuxFileIndexStoreTests {
     @Test("the directory is made by the first save, not before")
     func lazy() async throws {
         try await withTemporaryDirectory { directory in
-            let store = MuxFileIndexStore(directory: directory.appending(path: "a/b"))
+            let parent = directory.appending(path: "a")
+            let store = MuxFileIndexStore(directory: parent.appending(path: "b"))
             _ = try store.load(key: "k")
             try store.remove(key: "k")
-            #expect(!FileManager.default.fileExists(atPath: directory.path))
+            #expect(!FileManager.default.fileExists(atPath: parent.path))
             try store.save(Data([1]), key: "k")
             #expect(try store.load(key: "k") == Data([1]))
             // As when the system empties Caches while the app runs.
-            try FileManager.default.removeItem(at: directory)
+            try FileManager.default.removeItem(at: parent)
             #expect(try store.load(key: "k") == nil)
             try store.save(Data([2]), key: "k")
             #expect(try store.load(key: "k") == Data([2]))
@@ -113,7 +114,6 @@ struct MuxFileIndexStoreTests {
     func foreignFiles() async throws {
         try await withTemporaryDirectory { directory in
             let store = MuxFileIndexStore(directory: directory, byteLimit: 10, maximumAge: day)
-            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             let foreign = directory.appending(path: "notes.txt")
             try Data(repeating: 1, count: 100).write(to: foreign)
             try FileManager.default.setAttributes([.modificationDate: Date.distantPast], ofItemAtPath: foreign.path)
@@ -231,8 +231,9 @@ struct IndexStoreUseTests {
     func unwritable() async throws {
         try await withTemporaryDirectory { directory in
             // A file where the directory should be.
-            try Data().write(to: directory)
-            let cache = MuxMovieCache(store: MuxFileIndexStore(directory: directory), log: .disabled)
+            let occupied = directory.appending(path: "store")
+            try Data().write(to: occupied)
+            let cache = MuxMovieCache(store: MuxFileIndexStore(directory: occupied), log: .disabled)
             _ = try await cache.movie(for: source(MuxDataReader(try MKVFixtures.data("aac_only.mka"))))
         }
     }

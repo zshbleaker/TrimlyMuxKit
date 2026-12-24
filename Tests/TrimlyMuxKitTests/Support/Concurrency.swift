@@ -109,10 +109,11 @@ extension AVAssetReaderOutput {
     }
 }
 
-/// Runs `body` with a directory path that does not exist yet, and removes it after.
+/// Runs `body` with a new directory, and removes it after.
 func withTemporaryDirectory<T>(_ body: (URL) async throws -> T) async throws -> T {
     let directory = FileManager.default.temporaryDirectory
         .appending(path: "TrimlyMuxKitTests-\(UUID().uuidString)", directoryHint: .isDirectory)
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
     defer { try? FileManager.default.removeItem(at: directory) }
     return try await body(directory)
 }

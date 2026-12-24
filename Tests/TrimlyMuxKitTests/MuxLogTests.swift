@@ -36,7 +36,6 @@ struct MuxLogTests {
     func messages() async throws {
         let messages = Messages()
         try await withTemporaryDirectory { directory in
-            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             let url = directory.appending(path: "secret holiday.mkv")
             try MKVFixtures.data("prores_pcm.mkv").write(to: url)
             let store = MuxFileIndexStore(directory: directory.appending(path: "indexes"))

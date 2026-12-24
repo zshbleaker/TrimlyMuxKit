@@ -1,3 +1,4 @@
+import CoreMedia
 import Foundation
 import Testing
 @testable import TrimlyMuxKit
@@ -124,6 +125,30 @@ struct MuxMovieCacheTests {
         #expect(progress.all.isEmpty)
         _ = try await cache.movie(for: source(reader))
         _ = try await cache.movie(for: source(reader), policy: .cachedOnly)
+    }
+
+    @Test("raw PCM takes no scan: nothing is read, stored, waited for or reported")
+    func pcm() async throws {
+        let store = HoldingStore(nil)
+        let cache = MuxMovieCache(store: store, log: .disabled)
+        let format = PCMFormat(encoding: .int16, sampleRate: 48_000, channels: 2)
+        let reader = CountingReader(Data(count: 4_096))
+        let file = MuxSource(name: "a", format: .pcm(format), identifier: "a", scanGroup: "disk") { reader }
+        let progress = ProgressLog()
+        let barrier = Barrier()
+        let scan = BlockingCall { try cache.gate.withSlot(group: "disk", isCancelled: { false }) { barrier.pass() } }
+        #expect(await barrier.isHolding())
+        for policy in [MuxMovieCache.Policy.cachedOnly, .scanIfNeeded] {
+            let movie = try await cache.movie(for: file, policy: policy, progress: progress.handler)
+            #expect(try movie.header == MuxMovie(pcm: format, byteCount: 4_096).header)
+        }
+        #expect(scan.isRunning)
+        barrier.release()
+        #expect(reader.bytesRead == 0 && store.loads.value == 0 && progress.all.isEmpty)
+        // Another format of the same file is another movie.
+        let mono = PCMFormat(encoding: .int16, sampleRate: 48_000, channels: 1)
+        let other = MuxSource(name: "a", format: .pcm(mono), identifier: "a") { reader }
+        #expect(try await cache.movie(for: other).duration == CMTime(value: 2_048, timescale: 48_000))
     }
 
     @Test("what cannot be opened says why")

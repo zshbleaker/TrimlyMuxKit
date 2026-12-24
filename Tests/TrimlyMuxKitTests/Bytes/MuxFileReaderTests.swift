@@ -43,7 +43,6 @@ struct MuxFileReaderTests {
     @Test("the date and the volume are those of the file")
     func facts() async throws {
         try await withTemporaryDirectory { directory in
-            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             let date = Date(timeIntervalSince1970: 1_700_000_000)
             let urls = ["a.mkv", "b.mkv"].map { directory.appending(path: $0) }
             for url in urls {
