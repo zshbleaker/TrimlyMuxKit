@@ -14,9 +14,13 @@ import ObjectiveC
 /// file when AVFoundation asks for data.
 ///
 /// Making an asset opens nothing yet. The first property you load opens the file,
-/// and fails if that fails. If the cache has no index of the file, it is scanned
-/// first, which for a long film takes a while. To show progress or to be able to stop,
+/// and fails if that fails. If the cache has no index of a Matroska file, it is
+/// scanned first, which for a long film takes a while. To show progress or to be able to stop,
 /// call ``MuxMovieCache/movie(for:policy:progress:)`` before.
+///
+/// AVFoundation reports such a failure with an error of its own, mostly that the format is
+/// not supported or the file is damaged. ``MuxMovieCache/movie(for:policy:progress:)``
+/// throws the actual one, and ``MuxMovieCache/log`` gets it.
 ///
 /// A scan that an asset began ends when the asset goes away. While AVFoundation loads a
 /// property it holds on to the asset, also after the task that asked for it has been

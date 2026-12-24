@@ -129,6 +129,28 @@ final class MuxResourceLoader: NSObject, AVAssetResourceLoaderDelegate, @uncheck
     private func finish(_ request: AVAssetResourceLoadingRequest, error: (any Error)? = nil) {
         active[ObjectIdentifier(request)] = nil
         guard !request.isCancelled else { return }
-        if let error { request.finishLoading(with: error) } else { request.finishLoading() }
+        if let error {
+            request.finishLoading(with: (error as? MuxError)?.assetError ?? error)
+        } else {
+            request.finishLoading()
+        }
+    }
+}
+
+extension MuxError {
+    /// What AVFoundation is told.
+    ///
+    /// Of an error it keeps the number only, and looks that up in its own lists. An error
+    /// of this library would come out as whatever the system has under a small number,
+    /// such as "No such process" (macOS 27).
+    var assetError: AVError {
+        switch self {
+        case .unrecognizedFormat, .noPlayableTracks, .unrepresentable, .invalidPCMFormat, .tooLargeForWAV, .indexNotCached:
+            AVError(.fileFormatNotRecognized)
+        case .malformed, .truncated, .emptyPCM:
+            AVError(.fileFailedToParse)
+        case .cancelled:
+            AVError(.operationCancelled)
+        }
     }
 }
