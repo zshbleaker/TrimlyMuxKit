@@ -201,6 +201,16 @@ In Xcode: File > Add Package Dependencies, enter
 `https://github.com/zshbleaker/TrimlyMuxKit`, keep the rule Up to Next Major
 Version from 1.0.0, and add the `TrimlyMuxKit` product to your target.
 
+### A dynamic library
+
+TrimlyMuxKit is built as a dynamic library, and what you ship has to contain it:
+
+- Xcode embeds `TrimlyMuxKit.framework` in an app whose target depends on the
+  package. If only a framework of yours links the package, check that the app
+  embeds it.
+- `swift build` puts `libTrimlyMuxKit.dylib` beside the executable. Keep them
+  together when you copy a tool elsewhere.
+
 ## Documentation and examples
 
 The DocC documentation in `Sources/TrimlyMuxKit/TrimlyMuxKit.docc` covers opening

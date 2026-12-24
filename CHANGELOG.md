@@ -3,6 +3,14 @@
 All notable changes to this package are described here. It follows
 [Semantic Versioning](https://semver.org).
 
+## [1.0.1] - 2026-12-24
+
+### Changed
+
+- The library product is dynamic. Xcode embeds `TrimlyMuxKit.framework` in an app
+  whose target depends on the package, and `swift build` makes
+  `libTrimlyMuxKit.dylib`. The code and the interface are those of 1.0.0.
+
 ## [1.0.0] - 2026-12-24
 
 ### Added
@@ -24,4 +32,5 @@ All notable changes to this package are described here. It follows
 - DocC documentation, programs in `Snippets/` and an SMB player in
   `Examples/SMBPlayer`.
 
+[1.0.1]: https://github.com/zshbleaker/TrimlyMuxKit/releases/tag/1.0.1
 [1.0.0]: https://github.com/zshbleaker/TrimlyMuxKit/releases/tag/1.0.0

@@ -13,7 +13,9 @@ let package = Package(
     name: "TrimlyMuxKit",
     platforms: [.macOS(.v15), .iOS(.v18), .tvOS(.v18), .visionOS(.v2)],
     products: [
-        .library(name: "TrimlyMuxKit", targets: ["TrimlyMuxKit"]),
+        // Dynamic: an app embeds one framework, which everything in it that
+        // links the library shares.
+        .library(name: "TrimlyMuxKit", type: .dynamic, targets: ["TrimlyMuxKit"]),
     ],
     targets: [
         .target(
