@@ -21,6 +21,8 @@ import Foundation
 ///
 /// ## Serving a movie yourself
 ///
+/// ``MuxAsset`` serves a movie to AVFoundation, so usually there is no need to.
+///
 /// Whatever answers byte ranges can serve a movie, such as an
 /// `AVAssetResourceLoaderDelegate` or an HTTP server. Announce ``contentLength``
 /// bytes of type `com.apple.quicktime-movie`, and answer a range with
