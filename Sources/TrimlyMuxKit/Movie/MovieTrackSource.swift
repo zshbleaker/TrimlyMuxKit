@@ -13,6 +13,9 @@ struct MovieTrackSource {
     var timescale: Int32
     /// PCM: bytes per frame, each frame one sample of the movie; else `nil`.
     var bytesPerFrame: Int?
+    /// Whether each record of the index becomes a chunk of its own. Else records
+    /// that follow each other in the file share one.
+    var recordsAreChunks = false
     /// What goes in front of each stored frame; `nil` when samples are served
     /// in place.
     var framePrefix: FramePrefixRule?

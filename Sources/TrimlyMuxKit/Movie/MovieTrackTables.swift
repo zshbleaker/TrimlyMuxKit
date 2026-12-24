@@ -160,14 +160,15 @@ struct MovieTrackTables {
             tables.syncSamples = sync.map { $0 + 1 }
         }
 
-        // 4. Chunks: samples that follow each other in the payload share one.
+        // 4. Chunks: samples that follow each other in the payload share one,
+        // unless the source has made the chunks already.
         var samplesInChunk: [UInt32] = []
         var chunkEnd: Int64 = -1
         for i in 0..<count {
             let offset = payloadOffset(i)
             let samples = index.isPCM ? index.frameCounts[i] : 1
             let size = Int64(index.isPCM ? index.sizes[i] : servedSize(i))
-            if offset == chunkEnd, let last = samplesInChunk.last,
+            if !source.recordsAreChunks, offset == chunkEnd, let last = samplesInChunk.last,
                case let (sum, overflow) = last.addingReportingOverflow(samples),
                !overflow, sum <= 4096 || index.isPCM {
                 samplesInChunk[samplesInChunk.count - 1] = sum

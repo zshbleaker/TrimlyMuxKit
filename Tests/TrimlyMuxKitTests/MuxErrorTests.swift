@@ -6,7 +6,7 @@ import TrimlyMuxKit
 struct MuxErrorTests {
     @Test("every error has a sentence", arguments: [
         MuxError.unrecognizedFormat, .malformed("x"), .truncated(offset: 1), .noPlayableTracks, .cancelled,
-        .indexNotCached, .unrepresentable("x"),
+        .indexNotCached, .unrepresentable("x"), .invalidPCMFormat("x"), .emptyPCM, .tooLargeForWAV,
     ])
     func errorSentences(error: MuxError) throws {
         let sentence = try #require(error.errorDescription)
