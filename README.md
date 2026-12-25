@@ -220,7 +220,7 @@ let package = Package(
     name: "MyTool",
     platforms: [.macOS(.v15)],
     dependencies: [
-        .package(url: "https://github.com/zshbleaker/TrimlyMuxKit", from: "1.0.0"),
+        .package(url: "https://github.com/zshbleaker/TrimlyMuxKit", from: "1.1.0"),
     ],
     targets: [
         .executableTarget(
@@ -233,7 +233,7 @@ let package = Package(
 
 In Xcode: File > Add Package Dependencies, enter
 `https://github.com/zshbleaker/TrimlyMuxKit`, keep the rule Up to Next Major
-Version from 1.0.0, and add the `TrimlyMuxKit` product to your target.
+Version from 1.1.0, and add the `TrimlyMuxKit` product to your target.
 
 ### A dynamic library
 

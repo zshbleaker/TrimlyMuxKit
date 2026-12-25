@@ -3,6 +3,24 @@
 All notable changes to this package are described here. It follows
 [Semantic Versioning](https://semver.org).
 
+## [1.1.0] - 2026-12-25
+
+### Added
+
+- `MuxFileIndexStore.init` takes `fileExtension`, to go on using indexes that a
+  directory holds under another extension than `muxindex`.
+- `PCMFormat.frames(in:)`: the frames that belong to a time range, those that a
+  passthrough export to WAV takes of it.
+- `PCMFormat.passthroughKeepsEverySample(writing:)`: whether AVFoundation writes
+  the samples with all their bits.
+- Documentation and a program, `Snippets/LoadAMovie.swift`, for a resource loader
+  of your own that answers from `MuxMovie.segments(in:)`.
+
+### Fixed
+
+- `MuxFileIndexStore` removed a folder in its directory, with all it held, if the
+  folder's name ended in `.muxindex` and it was old or the store was full.
+
 ## [1.0.1] - 2026-12-24
 
 ### Changed
@@ -32,5 +50,6 @@ All notable changes to this package are described here. It follows
 - DocC documentation, programs in `Snippets/` and an SMB player in
   `Examples/SMBPlayer`.
 
+[1.1.0]: https://github.com/zshbleaker/TrimlyMuxKit/releases/tag/1.1.0
 [1.0.1]: https://github.com/zshbleaker/TrimlyMuxKit/releases/tag/1.0.1
 [1.0.0]: https://github.com/zshbleaker/TrimlyMuxKit/releases/tag/1.0.0
