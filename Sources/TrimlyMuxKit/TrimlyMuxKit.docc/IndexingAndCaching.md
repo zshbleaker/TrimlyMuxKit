@@ -66,6 +66,10 @@ let store = MuxFileIndexStore(
 let cache = MuxMovieCache(store: store, memoryLimit: 16 << 20)
 ```
 
+A store names its files after the SHA-256 of their key, with the extension
+`muxindex`. If a directory of yours already holds indexes under another extension,
+pass it as `fileExtension`, and they are found.
+
 Pass it to every call of ``MuxAsset/make(url:format:options:cache:)``. A call
 without it uses ``MuxMovieCache/shared``, and then there are two stores. With
 `store: nil` the index is not kept beyond the life of the cache.

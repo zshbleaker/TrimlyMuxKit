@@ -123,6 +123,81 @@ struct MuxFileIndexStoreTests {
         }
     }
 
+    @Test("a folder is not a file of the store, whatever it is called")
+    func folders() async throws {
+        try await withTemporaryDirectory { directory in
+            let store = MuxFileIndexStore(directory: directory, byteLimit: 10, maximumAge: day)
+            let folder = directory.appending(path: "old.muxindex")
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+            try Data([1]).write(to: folder.appending(path: "inside"))
+            try FileManager.default.setAttributes([.modificationDate: Date.distantPast], ofItemAtPath: folder.path)
+            try store.save(Data([1]), key: "k")
+            #expect(FileManager.default.fileExists(atPath: folder.appending(path: "inside").path))
+        }
+    }
+
+    /// The names are on the disks of users. SHA-256 of "k", written out.
+    private let hashOfK = "8254c329a92850f6d539dd376f4816ee2764517da5e0235514af433164480d7a"
+
+    @Test("a file is named by the hash of the key and the extension of the store")
+    func names() async throws {
+        try await withTemporaryDirectory { directory in
+            try MuxFileIndexStore(directory: directory).save(Data([1]), key: "k")
+            #expect(try files(in: directory) == ["\(hashOfK).muxindex"])
+            let other = MuxFileIndexStore(directory: directory, fileExtension: "mkvindex")
+            #expect(try other.load(key: "k") == nil)
+            try other.save(Data([2]), key: "k")
+            #expect(try files(in: directory).sorted() == ["\(hashOfK).mkvindex", "\(hashOfK).muxindex"])
+            #expect(try MuxFileIndexStore(directory: directory).load(key: "k") == Data([1]))
+        }
+    }
+
+    @Test("a store finds what was written under its names before")
+    func earlierFiles() async throws {
+        try await withTemporaryDirectory { directory in
+            try Data([7]).write(to: directory.appending(path: "\(hashOfK).my_index-2"))
+            #expect(try MuxFileIndexStore(directory: directory, fileExtension: "my_index-2").load(key: "k") == Data([7]))
+        }
+    }
+
+    @Test("only files with the store's own extension are counted and removed")
+    func otherExtensions() async throws {
+        try await withTemporaryDirectory { directory in
+            let store = MuxFileIndexStore(directory: directory, fileExtension: "mkvindex", byteLimit: 10, maximumAge: day)
+            let others = ["a.muxindex", "b.json", "c", "d.mkvindex.bak"]
+            for name in others + ["old.mkvindex"] {
+                let url = directory.appending(path: name)
+                try Data(repeating: 1, count: 100).write(to: url)
+                try FileManager.default.setAttributes([.modificationDate: Date.distantPast], ofItemAtPath: url.path)
+            }
+            // Within the limit, so the large files of others do not count.
+            try store.save(Data([1]), key: "k")
+            #expect(try files(in: directory).sorted() == (others + ["\(hashOfK).mkvindex"]).sorted())
+        }
+    }
+
+    @Test("with an extension that cannot be one nothing is stored, and nothing touched", arguments: [
+        "", ".", "..", ".mkvindex", "a.b", "a/b", "/", "/../../x", "a\0b", "a b", "é",
+    ])
+    func unusableExtension(fileExtension: String) async throws {
+        try await withTemporaryDirectory { directory in
+            let inner = directory.appending(path: "store")
+            try FileManager.default.createDirectory(at: inner, withIntermediateDirectories: false)
+            let others = ["plain", "old.muxindex", "x.b", "\(hashOfK).", "\(hashOfK).a"]
+            for name in others {
+                let url = inner.appending(path: name)
+                try Data(repeating: 1, count: 100).write(to: url)
+                try FileManager.default.setAttributes([.modificationDate: Date.distantPast], ofItemAtPath: url.path)
+            }
+            let store = MuxFileIndexStore(directory: inner, fileExtension: fileExtension, byteLimit: 10, maximumAge: day)
+            #expect(try store.load(key: "k") == nil)
+            #expect(throws: CocoaError.self) { try store.save(Data([1]), key: "k") }
+            try store.remove(key: "k")
+            #expect(try files(in: inner).sorted() == others.sorted())
+            #expect(try files(in: directory) == ["store"])
+        }
+    }
+
     @Test("stores of one directory work side by side, and nobody sees half a file")
     func concurrency() async throws {
         try await withTemporaryDirectory { directory in
