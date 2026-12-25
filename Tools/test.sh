@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Run the tests of the library and of the SMB example on this Mac.
+# Run the tests of the library and of the SMB example on this Mac, or compile the
+# library for the other platforms.
 #
 # The example's tests run against the fake SMB server of TrimlySMBKit, on loopback.
 # A skipped test counts as success for `swift test`, so this fails when they were
@@ -9,6 +10,7 @@
 #   Tools/test.sh --asan             under AddressSanitizer
 #   Tools/test.sh --tsan             under ThreadSanitizer
 #   Tools/test.sh --filter MuxAsset  further arguments go to `swift test`, for both packages
+#   Tools/test.sh --platforms        compile only, for iOS, tvOS and visionOS devices
 #
 # Each sanitizer builds into a directory of its own under .build, so switching
 # between them does not rebuild everything.
@@ -20,6 +22,7 @@ EXAMPLE="${ROOT}/Examples/SMBPlayer"
 ARGS=()
 BUILD=".build"
 SANITIZER=""
+PLATFORMS=""
 
 for argument in "$@"; do
     case "${argument}" in
@@ -30,9 +33,25 @@ for argument in "$@"; do
             fi
             SANITIZER="${argument}"
             ;;
+        --platforms) PLATFORMS="yes" ;;
         *) ARGS+=("${argument}") ;;
     esac
 done
+
+if [[ -n "${PLATFORMS}" ]]; then
+    if [[ -n "${SANITIZER}" || ${#ARGS[@]} -gt 0 ]]; then
+        echo "test.sh: --platforms takes no other arguments" >&2
+        exit 2
+    fi
+    cd "${ROOT}"
+    for platform in iOS tvOS visionOS; do
+        echo "test.sh: build for ${platform}"
+        xcodebuild build -quiet -scheme TrimlyMuxKit -destination "generic/platform=${platform}" \
+            -derivedDataPath "${ROOT}/.build/platforms"
+    done
+    exit 0
+fi
+
 case "${SANITIZER}" in
     --asan) ARGS+=(--sanitize=address); BUILD=".build/asan" ;;
     --tsan) ARGS+=(--sanitize=thread); BUILD=".build/tsan" ;;

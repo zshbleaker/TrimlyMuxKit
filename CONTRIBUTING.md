@@ -31,6 +31,7 @@ Tools/test.sh                    # the library and the SMB example
 Tools/test.sh --asan             # under AddressSanitizer
 Tools/test.sh --tsan             # under ThreadSanitizer
 Tools/test.sh --filter MuxAsset  # further arguments go to swift test
+Tools/test.sh --platforms        # compile only, for iOS, tvOS and visionOS
 ```
 
 The tests run on macOS. The example's tests need `python3` (3.8 or later) for the
