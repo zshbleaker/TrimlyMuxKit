@@ -10,13 +10,16 @@ extension AVFoundationTests {
     /// priming (the pre-skip of Opus, the first block of Vorbis) is trimmed once, not twice
     /// or never, and an export to MOV reads back.
     ///
-    /// AV1 needs a hardware decoder, which Macs have from M3 on. Without one its cases are
-    /// left out.
+    /// AV1 needs a hardware decoder, which Macs have from M3 on. VP9 needs one too, which
+    /// a virtual machine lacks. Without one the cases that need it are left out.
     @Suite("WebM assets")
     struct WebMAssetTests {
         static let av1Decodes = VTIsHardwareDecodeSupported(kCMVideoCodecType_AV1)
+        static let vp9Decodes = MuxDecoders.decodesVP9
         /// All with the same content of 2 s, unlike `vp9_gop.webm`.
-        static let playable = MKVFixtures.webM.filter { (av1Decodes || !$0.hasPrefix("av1")) && $0 != "vp9_gop.webm" }
+        static let playable = MKVFixtures.webM.filter {
+            (av1Decodes || !$0.hasPrefix("av1")) && (vp9Decodes || !$0.hasPrefix("vp9")) && $0 != "vp9_gop.webm"
+        }
 
         private let cache = MuxMovieCache(store: nil, log: .disabled)
 
@@ -90,7 +93,7 @@ extension AVFoundationTests {
             }
         }
 
-        @Test("a file with several groups of pictures decodes from one to the next")
+        @Test("a file with several groups of pictures decodes from one to the next", .enabled(if: vp9Decodes))
         func groupsOfPictures() async throws {
             let asset = asset("vp9_gop.webm")
             #expect(abs(try await asset.load(.duration).seconds - 8) < 0.04)
@@ -106,7 +109,8 @@ extension AVFoundationTests {
             #expect(transfer as? String == kCMFormatDescriptionTransferFunction_SMPTE_ST_2084_PQ as String)
         }
 
-        @Test("Opus and Vorbis decode the whole chirp from time zero", arguments: playable.filter { $0 != "vp9_hdr10.webm" })
+        @Test("Opus and Vorbis decode the whole chirp from time zero",
+              arguments: MKVFixtures.webM.filter { (av1Decodes || !$0.hasPrefix("av1")) && !["vp9_gop.webm", "vp9_hdr10.webm"].contains($0) })
         func audioDecodes(name: String) async throws {
             let asset = asset(name)
             let track = try #require(try await asset.loadTracks(withMediaType: .audio).first)

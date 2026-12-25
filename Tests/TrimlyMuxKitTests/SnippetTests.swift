@@ -1,7 +1,7 @@
 import AVFoundation
 import Foundation
 import Testing
-import TrimlyMuxKit
+@testable import TrimlyMuxKit
 
 private let root: URL = {
     var url = URL(filePath: #filePath)
@@ -106,7 +106,9 @@ extension AVFoundationTests {
                 let indexed = try await run("PlayWithAVPlayer", [MKVFixtures.url("h264_bframes_aac.mkv").path], home: home)
                 #expect(indexed.contains("indexing 100 %"), "\(indexed)")
                 #expect(indexed.contains("played 2.0 s"), "\(indexed)")
-                let direct = try await run("PlayWithAVPlayer", ["--no-index", MKVFixtures.url("vp9_opus.webm").path], home: home)
+                // A virtual machine has no VP9 decoder.
+                let name = MuxDecoders.decodesVP9 ? "vp9_opus.webm" : "h264_bframes_aac.mkv"
+                let direct = try await run("PlayWithAVPlayer", ["--no-index", MKVFixtures.url(name).path], home: home)
                 #expect(direct.contains("played 2.0 s"), "\(direct)")
             }
         }
