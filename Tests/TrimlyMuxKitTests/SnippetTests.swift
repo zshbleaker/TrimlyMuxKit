@@ -14,7 +14,7 @@ private let root: URL = {
 struct DocumentationCodeTests {
     /// Programs that `swift build` or the example package compile.
     static let sources = [
-        "Snippets/PlayWithAVPlayer.swift", "Snippets/OpenRawPCM.swift", "Snippets/IndexAndCache.swift",
+        "Snippets/PlayMatroskaWithAVPlayer.swift", "Snippets/OpenRawPCM.swift", "Snippets/IndexAndCache.swift",
         "Snippets/ServeAMovie.swift", "Snippets/LoadAMovie.swift", "Examples/SMBPlayer/Sources/SMBFileSource/SMBFileReader.swift",
         "Examples/SMBPlayer/Sources/SMBPlayer/SMBPlayer.swift",
     ]
@@ -100,15 +100,15 @@ extension AVFoundationTests {
             return printed
         }
 
-        @Test("PlayWithAVPlayer plays a file to its end")
+        @Test("PlayMatroskaWithAVPlayer plays a file to its end")
         func play() async throws {
             try await withTemporaryDirectory { home in
-                let indexed = try await run("PlayWithAVPlayer", [MKVFixtures.url("h264_bframes_aac.mkv").path], home: home)
+                let indexed = try await run("PlayMatroskaWithAVPlayer", [MKVFixtures.url("h264_bframes_aac.mkv").path], home: home)
                 #expect(indexed.contains("indexing 100 %"), "\(indexed)")
                 #expect(indexed.contains("played 2.0 s"), "\(indexed)")
                 // A virtual machine has no VP9 decoder.
                 let name = MuxDecoders.decodesVP9 ? "vp9_opus.webm" : "h264_bframes_aac.mkv"
-                let direct = try await run("PlayWithAVPlayer", ["--no-index", MKVFixtures.url(name).path], home: home)
+                let direct = try await run("PlayMatroskaWithAVPlayer", ["--no-index", MKVFixtures.url(name).path], home: home)
                 #expect(direct.contains("played 2.0 s"), "\(direct)")
             }
         }

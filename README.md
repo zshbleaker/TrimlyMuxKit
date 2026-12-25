@@ -252,7 +252,7 @@ files, indexing and caching, raw PCM, sources of your own and serving a movie
 yourself. The programs in `Snippets/` run on a Mac:
 
 ```sh
-swift run PlayWithAVPlayer film.mkv
+swift run PlayMatroskaWithAVPlayer film.mkv
 swift run OpenRawPCM take.pcm output-folder
 swift run LoadAMovie film.mkv film.mov
 ```

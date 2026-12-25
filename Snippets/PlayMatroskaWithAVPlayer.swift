@@ -1,7 +1,7 @@
 // Plays an MKV or WebM file with AVPlayer, after indexing it with progress.
 //
-//   swift run PlayWithAVPlayer film.mkv
-//   swift run PlayWithAVPlayer --no-index film.mkv    # let the asset index it
+//   swift run PlayMatroskaWithAVPlayer film.mkv
+//   swift run PlayMatroskaWithAVPlayer --no-index film.mkv    # let the asset index it
 
 import AVFoundation
 import TrimlyMuxKit
@@ -30,7 +30,7 @@ var arguments = Array(CommandLine.arguments.dropFirst())
 let indexesFirst = arguments.first != "--no-index"
 if !indexesFirst { arguments.removeFirst() }
 guard arguments.count == 1 else {
-    print("usage: PlayWithAVPlayer [--no-index] FILE")
+    print("usage: PlayMatroskaWithAVPlayer [--no-index] FILE")
     exit(2)
 }
 let movieURL = URL(filePath: arguments[0])
