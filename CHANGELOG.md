@@ -3,6 +3,13 @@
 All notable changes to this package are described here. It follows
 [Semantic Versioning](https://semver.org).
 
+## [1.1.1] - 2026-12-25
+
+### Changed
+
+- Reading the ProRes flavour from a Matroska file moved from the codec types to
+  the Matroska reader. Behaviour and interface are those of 1.1.0.
+
 ## [1.1.0] - 2026-12-25
 
 ### Added
@@ -50,6 +57,7 @@ All notable changes to this package are described here. It follows
 - DocC documentation, programs in `Snippets/` and an SMB player in
   `Examples/SMBPlayer`.
 
+[1.1.1]: https://github.com/zshbleaker/TrimlyMuxKit/releases/tag/1.1.1
 [1.1.0]: https://github.com/zshbleaker/TrimlyMuxKit/releases/tag/1.1.0
 [1.0.1]: https://github.com/zshbleaker/TrimlyMuxKit/releases/tag/1.0.1
 [1.0.0]: https://github.com/zshbleaker/TrimlyMuxKit/releases/tag/1.0.0

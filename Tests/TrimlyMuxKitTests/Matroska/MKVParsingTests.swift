@@ -109,6 +109,18 @@ struct MKVParsingTests {
         #expect(prefix == Data([0, 0, 0x03, 0xF0]) + Data("icpf".utf8))
     }
 
+    @Test("the ProRes flavour is the fourCC in CodecPrivate, else 422", arguments: [
+        ("apco", "apco"), ("apch", "apch"), ("ap4x", "ap4x"), ("zzzz", "apcn"), ("ap", "apcn"), (nil, "apcn"),
+    ] as [(String?, String)])
+    func proResFlavour(codecPrivate: String?, fourCC: String) {
+        var track = MKVTrack(number: 1)
+        track.type = .video
+        track.codecID = "V_PRORES"
+        track.codecPrivate = codecPrivate.map { Data($0.utf8) }
+        let expected = fourCC.utf8.reduce(FourCharCode(0)) { $0 << 8 | FourCharCode($1) }
+        #expect(MuxCodec.matroska(track) == .prores(fourCC: expected))
+    }
+
     @Test("bytes that are not Matroska are refused")
     func notMatroska() {
         #expect(throws: MuxError.self) { try MKVSegmentParser.parse(MuxDataReader(Data(repeating: 0x42, count: 512))) }

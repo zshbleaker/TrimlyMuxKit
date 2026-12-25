@@ -1,3 +1,4 @@
+import CoreMedia
 import Foundation
 
 /// Matroska's CodecIDs, each with its configuration taken from CodecPrivate.
@@ -73,6 +74,20 @@ extension MuxCodec {
         }
     }
 
+    /// The ProRes flavour from a 4-byte fourCC configuration (Matroska's
+    /// CodecPrivate); 422 when absent or unknown.
+    static func proResFourCC(_ codecPrivate: Data?) -> FourCharCode {
+        let known: Set<FourCharCode> = [
+            kCMVideoCodecType_AppleProRes422Proxy, kCMVideoCodecType_AppleProRes422LT,
+            kCMVideoCodecType_AppleProRes422, kCMVideoCodecType_AppleProRes422HQ,
+            kCMVideoCodecType_AppleProRes4444, kCMVideoCodecType_AppleProRes4444XQ,
+        ]
+        if let codecPrivate, codecPrivate.count >= 4 {
+            let code = FourCharCode(EBML.uint(codecPrivate.prefix(4)))
+            if known.contains(code) { return code }
+        }
+        return kCMVideoCodecType_AppleProRes422
+    }
 }
 
 extension AudioSpecificConfig {

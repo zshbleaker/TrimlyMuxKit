@@ -21,8 +21,10 @@ Tools/                    test script, and the scripts that make the test files
 
 Reading starts at `Asset/MuxAsset.swift`, goes on to `Cache/MuxMovieCache.swift`
 and from there to `Matroska/Index/MKVDemuxer.swift` and
-`Movie/QuickTimeMovieBuilder.swift`. `Matroska/` knows nothing of QuickTime, and
-`Movie/` nothing of Matroska.
+`Movie/QuickTimeMovieBuilder.swift`. `Movie/` uses no type of `Matroska/`; the
+dependency runs the other way. The scan writes a `MuxSampleIndex` of `Movie/`, and
+`Matroska/MKVMovieBuilder.swift` describes each track as a `MovieTrackSource` and
+hands it to `QuickTimeMovieBuilder`, which writes the movie header.
 
 ## Testing
 
