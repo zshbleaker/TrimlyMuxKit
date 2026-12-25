@@ -106,4 +106,55 @@ public struct PCMFormat: Hashable, Sendable, Codable {
     public func duration(byteCount: Int64) throws -> CMTime {
         CMTime(value: try frameCount(byteCount: byteCount), timescale: CMTimeScale(sampleRate))
     }
+
+    /// Whether a passthrough export with AVFoundation writes every sample with all its
+    /// bits, into a file that stores samples in `byteOrder`. A WAV file stores them
+    /// ``ByteOrder/little``.
+    ///
+    /// It is `false` for ``Encoding/int32`` and ``Encoding/float64`` when the byte order
+    /// has to be reversed: AVFoundation turns them through `Float` then, which keeps 24
+    /// significant bits. ``PCMConverter`` writes a WAV file that keeps them all.
+    ///
+    /// Measured writing WAV (macOS 27). For ``ByteOrder/big`` the answer follows the same
+    /// rule, which has not been measured.
+    public func passthroughKeepsEverySample(writing byteOrder: ByteOrder) -> Bool {
+        byteOrder == self.byteOrder || (encoding != .int32 && encoding != .float64)
+    }
+
+    /// The frames whose middle lies inside `timeRange`, so of those that an end of the
+    /// range cuts, the ones with more than half in it. A frame that an end halves is
+    /// left out.
+    ///
+    /// These are the frames that a passthrough export to WAV takes of a range, for
+    /// little-endian samples of 16 bits and more, which it copies. Of big-endian and
+    /// ``Encoding/uint8`` ones, which it converts, it also takes frames that the range
+    /// only touches (measured on macOS 27). So give it a range of exactly these frames,
+    /// with ``sampleRate`` as the timescale, which leaves it no choice.
+    ///
+    /// The result is not limited by the length of any file, only to frames from 0 on:
+    /// clamp it to `0..<frameCount`. A range with an end of `.positiveInfinity` goes up
+    /// to `Int64.max`. It is empty for a range with a time that is no number otherwise,
+    /// and for a sample rate that is not supported.
+    public func frames(in timeRange: CMTimeRange) -> Range<Int64> {
+        let (from, to) = (timeRange.start, timeRange.end)
+        guard Self.supportedSampleRates.contains(sampleRate), from.isNumeric, from.timescale > 0 else { return 0..<0 }
+
+        // Twice the position in frames, as the fraction `position / scale`. 128 bits hold
+        // it for any time.
+        func doubled(_ time: CMTime) -> (position: Int128, scale: Int128) {
+            (2 * Int128(time.value) * Int128(sampleRate), Int128(time.timescale))
+        }
+        func floorDivide(_ value: Int128, by divisor: Int128) -> Int128 {
+            let (quotient, remainder) = value.quotientAndRemainder(dividingBy: divisor)
+            return remainder < 0 ? quotient - 1 : quotient
+        }
+        let start = doubled(from)
+        // Rounded to the nearest frame; one that is halved is left out.
+        let first = Int64(clamping: max(0, floorDivide(start.position + start.scale, by: 2 * start.scale)))
+        if to == .positiveInfinity { return first..<Int64.max }
+        guard to.isNumeric, to.timescale > 0 else { return 0..<0 }
+        let end = doubled(to)
+        let last = Int64(clamping: -floorDivide(end.scale - end.position, by: 2 * end.scale))
+        return first..<max(first, last)
+    }
 }

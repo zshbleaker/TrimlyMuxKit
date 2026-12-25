@@ -113,7 +113,7 @@ extension AVFoundationTests {
             }
         }
 
-        @Test("OpenRawPCM writes three files with the same samples")
+        @Test("OpenRawPCM writes three files with the same samples, and a part of them")
         func rawPCM() async throws {
             try await withTemporaryDirectory { directory in
                 let format = PCMFormat(encoding: .int16, sampleRate: 48_000, channels: 2)
@@ -126,6 +126,9 @@ extension AVFoundationTests {
                     let asset = AVURLAsset(url: directory.appending(path: name))
                     #expect(try await DecodedPCM.read(asset, as: .stored).bytes == samples, "\(name)")
                 }
+                // From 151/600 s on, for 301/600 s.
+                let clip = AVURLAsset(url: directory.appending(path: "clip.wav"))
+                #expect(try await DecodedPCM.read(clip, as: .stored).bytes == PCMPattern(format: format).data(frames: 12_080..<36_160))
             }
         }
 

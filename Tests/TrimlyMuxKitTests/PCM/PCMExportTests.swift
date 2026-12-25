@@ -30,10 +30,10 @@ extension AVFoundationTests {
         }
 
         /// The samples of the exported range in the byte order of `result`.
-        private func expected(_ format: PCMFormat, like result: DecodedPCM) -> Data {
+        private func expected(_ format: PCMFormat, frames: Range<Int64> = frames, like result: DecodedPCM) -> Data {
             var format = format
             format.byteOrder = result.isBigEndian ? .big : .little
-            return PCMPattern(format: format).data(frames: Self.frames)
+            return PCMPattern(format: format).data(frames: frames)
         }
 
         @Test("a range goes into a WAV file, to the sample", arguments: formats)
@@ -46,10 +46,32 @@ extension AVFoundationTests {
                 let expected = expected(format, like: result)
                 #expect(result.bytes.count == expected.count)
                 // AVFoundation reverses the bytes of these by way of `Float`.
-                let isRounded = format.byteOrder == .big && [.int32, .float64].contains(format.encoding)
                 withKnownIssue("AVFoundation keeps 24 significant bits", isIntermittent: true) {
                     #expect(result.bytes == expected)
-                } when: { isRounded }
+                } when: { !format.passthroughKeepsEverySample(writing: .little) }
+            }
+        }
+
+        /// 44.1 kHz because the export's clock of 1/600 s falls within its samples.
+        @Test("`frames(in:)` are the samples a passthrough export takes", arguments: PCMFormat.layouts(sampleRate: 44_100, channels: 2))
+        func framesOfRange(format: PCMFormat) async throws {
+            guard format.passthroughKeepsEverySample(writing: .little) else { return }
+            try await withTemporaryDirectory { directory in
+                let asset = serve(format)
+                // Starts and ends within a sample.
+                let cut = CMTimeRange(start: CMTime(value: 101, timescale: 600), duration: CMTime(value: 201, timescale: 600))
+                let frames = format.frames(in: cut)
+                let scale = CMTimeScale(format.sampleRate)
+                let whole = CMTimeRange(
+                    start: CMTime(value: frames.lowerBound, timescale: scale), end: CMTime(value: frames.upperBound, timescale: scale)
+                )
+                let ofWhole = try await export(asset, whole, as: .wav, to: directory.appending(component: "whole.wav"))
+                #expect(ofWhole.bytes == expected(format, frames: frames, like: ofWhole))
+                // Samples that are copied come out the same from the range as it is. `uint8`
+                // and big-endian ones are converted, and then touched ones are taken too.
+                guard format.byteOrder == .little, format.encoding != .uint8 else { return }
+                let ofCut = try await export(asset, cut, as: .wav, to: directory.appending(component: "cut.wav"))
+                #expect(ofCut.bytes == ofWhole.bytes)
             }
         }
 

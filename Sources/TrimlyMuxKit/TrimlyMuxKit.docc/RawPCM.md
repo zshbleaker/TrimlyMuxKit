@@ -40,6 +40,36 @@ AVFoundation reverses the byte order where the file type needs the other one. Fo
 big-endian `int32` and `float64` samples written to WAV it keeps only 24
 significant bits then. ``PCMConverter`` keeps all of them.
 
+## Exporting a part
+
+A time range rarely begins and ends on a frame. ``PCMFormat/frames(in:)`` says
+which frames belong to it, and
+``PCMFormat/passthroughKeepsEverySample(writing:)`` whether AVFoundation can
+write them as they are:
+
+```swift
+let frames = format.frames(in: part).clamped(to: 0..<(try format.frameCount(byteCount: Int64(data.count))))
+let clipURL = directory.appending(path: "clip.wav")
+if format.passthroughKeepsEverySample(writing: .little) {
+    // A range of whole frames, so that AVFoundation has no choice in what it takes.
+    let scale = CMTimeScale(format.sampleRate)
+    let clip = AVAssetExportSession(asset: sound, presetName: AVAssetExportPresetPassthrough)!
+    clip.timeRange = CMTimeRange(
+        start: CMTime(value: frames.lowerBound, timescale: scale),
+        end: CMTime(value: frames.upperBound, timescale: scale)
+    )
+    try await clip.export(to: clipURL, as: .wav)
+} else {
+    let start = Int(frames.lowerBound) * format.bytesPerFrame
+    try await PCMConverter.writeWAV(byteCount: Int64(frames.count * format.bytesPerFrame), format: format, to: clipURL) { range in
+        data.subdata(in: start + Int(range.lowerBound)..<start + Int(range.upperBound))
+    }
+}
+```
+
+Give AVFoundation the range of whole frames, not the one you started with: of
+samples it has to convert, it also takes those that a range only touches.
+
 ## A WAV file without AVFoundation
 
 ``PCMConverter`` writes a WAV file, little-endian, with every bit of the source.

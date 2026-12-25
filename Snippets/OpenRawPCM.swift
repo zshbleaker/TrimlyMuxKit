@@ -1,5 +1,5 @@
-// Opens a raw PCM file, which does not say what it holds, and writes parts of it as
-// other files.
+// Opens a raw PCM file, which does not say what it holds, and writes it, and a part of
+// it, as other files.
 //
 //   swift run OpenRawPCM take.pcm output-directory
 //
@@ -36,6 +36,26 @@ let data = try Data(contentsOf: rawURL, options: .mappedIfSafe)
 let streamedURL = directory.appending(path: "streamed.wav")
 try await PCMConverter.writeWAV(byteCount: Int64(data.count), format: format, to: streamedURL) { range in
     data.subdata(in: Int(range.lowerBound)..<Int(range.upperBound))
+}
+
+// A part of the file as a WAV file, with the samples of the source, bit for bit.
+let part = CMTimeRange(start: CMTime(value: 151, timescale: 600), duration: CMTime(value: 301, timescale: 600))
+let frames = format.frames(in: part).clamped(to: 0..<(try format.frameCount(byteCount: Int64(data.count))))
+let clipURL = directory.appending(path: "clip.wav")
+if format.passthroughKeepsEverySample(writing: .little) {
+    // A range of whole frames, so that AVFoundation has no choice in what it takes.
+    let scale = CMTimeScale(format.sampleRate)
+    let clip = AVAssetExportSession(asset: sound, presetName: AVAssetExportPresetPassthrough)!
+    clip.timeRange = CMTimeRange(
+        start: CMTime(value: frames.lowerBound, timescale: scale),
+        end: CMTime(value: frames.upperBound, timescale: scale)
+    )
+    try await clip.export(to: clipURL, as: .wav)
+} else {
+    let start = Int(frames.lowerBound) * format.bytesPerFrame
+    try await PCMConverter.writeWAV(byteCount: Int64(frames.count * format.bytesPerFrame), format: format, to: clipURL) { range in
+        data.subdata(in: start + Int(range.lowerBound)..<start + Int(range.upperBound))
+    }
 }
 
 // The virtual movie on its own, for example to serve it yourself.
