@@ -35,7 +35,9 @@ struct PCMPattern: Sendable {
         let width = format.encoding.bytesPerSample
         let isBigEndian = format.byteOrder == .big
         var data = Data(count: frames.count * format.bytesPerFrame)
-        data.withUnsafeMutableBytes { bytes in
+        // The type is written out: `Data` has a second, deprecated method of this name,
+        // which Swift 6.3 cannot rule out for a closure of several statements.
+        data.withUnsafeMutableBytes { (bytes: UnsafeMutableRawBufferPointer) in
             var position = 0
             for frame in frames {
                 for channel in 0..<format.channels {
