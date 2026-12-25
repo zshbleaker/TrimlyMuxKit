@@ -15,7 +15,7 @@ struct DocumentationCodeTests {
     /// Programs that `swift build` or the example package compile.
     static let sources = [
         "Snippets/PlayWithAVPlayer.swift", "Snippets/OpenRawPCM.swift", "Snippets/IndexAndCache.swift",
-        "Snippets/ServeAMovie.swift", "Examples/SMBPlayer/Sources/SMBFileSource/SMBFileReader.swift",
+        "Snippets/ServeAMovie.swift", "Snippets/LoadAMovie.swift", "Examples/SMBPlayer/Sources/SMBFileSource/SMBFileReader.swift",
         "Examples/SMBPlayer/Sources/SMBPlayer/SMBPlayer.swift",
     ]
 
@@ -142,6 +142,21 @@ extension AVFoundationTests {
                 #expect(printed.contains("thumbnail before indexing: false"), "\(printed)")
                 #expect(printed.contains("thumbnail after indexing: true"), "\(printed)")
                 #expect(try FileManager.default.contentsOfDirectory(atPath: indexes.path).count == 1)
+            }
+        }
+
+        /// ProRes, whose frames are put together from bytes in memory and bytes of the file.
+        @Test("LoadAMovie answers AVFoundation from a file whose bytes arrive later")
+        func load() async throws {
+            try await withTemporaryDirectory { directory in
+                let movie = directory.appending(path: "loaded.mov")
+                let printed = try await run("LoadAMovie", [MKVFixtures.url("prores_pcm.mkv").path, movie.path], home: directory)
+                #expect(printed.contains("exported"), "\(printed)")
+                let exported = AVURLAsset(url: movie)
+                #expect(try await AssetProbe.decodedVideoFrames(exported) == 60)
+                let source = MuxAsset.make(url: MKVFixtures.url("prores_pcm.mkv"), cache: MuxMovieCache(store: nil))
+                let expected = try await AssetProbe.decodedAudioFrames(source)
+                #expect(try await AssetProbe.decodedAudioFrames(exported) == expected)
             }
         }
 

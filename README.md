@@ -92,6 +92,39 @@ let item = AVPlayerItem(asset: MuxAsset.make(source: source, cache: cache))
 The whole reader is in
 [`SMBFileReader.swift`](Examples/SMBPlayer/Sources/SMBFileSource/SMBFileReader.swift).
 
+### A resource loader of your own
+
+A `MuxByteReader` blocks until it has the bytes. If your app already has a way to
+deliver them when they arrive, such as a network layer with its own cache,
+priorities and read-ahead, write the `AVAssetResourceLoaderDelegate` yourself and
+answer from the movie. `MuxMovie.segments(in:)` says what a range of the movie is
+made of, bytes in memory and ranges of your file, and
+`MuxMovie.sourceOffset(at:)` turns a position in the movie into one in the file:
+
+```swift
+// The request is at `offset` of the movie. Whatever fetches and caches the file
+// thinks in offsets of the file.
+file.readAhead(from: movie.sourceOffset(at: offset))
+switch movie.segments(in: offset..<min(end, offset + Self.sliceLength)).first {
+case .bytes(let bytes)?:
+    respond(id, with: bytes)
+case .source(let start, let count)?:
+    file.read(at: start, count: count, on: queue) { [weak self] result in
+        switch result {
+        case .success(let bytes): self?.respond(id, with: bytes)
+        case .failure(let error): self?.finish(id, error: error)
+        }
+    }
+case nil:
+    finish(id)
+}
+```
+
+The whole loader, which never blocks, is
+[`LoadAMovie.swift`](Snippets/LoadAMovie.swift), and
+[Reading from a source of your own](Sources/TrimlyMuxKit/TrimlyMuxKit.docc/CustomSources.md#a-resource-loader-of-your-own)
+explains it.
+
 ## How it works
 
 A QuickTime movie is a header, which says where every frame is, and the frames.
@@ -161,7 +194,8 @@ played does not open, rather than opening as a sound file.
 - It does not transcode. What the system cannot decode does not play.
 - It does not write MKV or WebM files.
 - It has no networking. A URL that is not a file URL is left to AVFoundation; for
-  a server, write a `MuxByteReader`.
+  a server, write a `MuxByteReader` or
+  [a resource loader of your own](#a-resource-loader-of-your-own).
 - It does not read Matroska's rotation and projection elements, and does not carry
   over the Dolby Vision configuration that Matroska keeps outside the video
   stream.
@@ -220,6 +254,7 @@ yourself. The programs in `Snippets/` run on a Mac:
 ```sh
 swift run PlayWithAVPlayer film.mkv
 swift run OpenRawPCM take.pcm output-folder
+swift run LoadAMovie film.mkv film.mov
 ```
 
 ## Building and testing

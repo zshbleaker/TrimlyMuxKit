@@ -100,7 +100,9 @@ public struct MuxMovie: Sendable {
         return segments
     }
 
-    /// Where in the source file the byte at `offset` of the movie is read from.
+    /// Where in the source file the byte at `offset` of the movie is read from. A resource
+    /// loader of your own uses it to tell the rest of the app, which knows the file and
+    /// not the movie, where AVFoundation reads.
     ///
     /// For bytes that are in memory it is the offset that comes next in the layout,
     /// which is 0 for the header. Use it to steer a read-ahead by the position in

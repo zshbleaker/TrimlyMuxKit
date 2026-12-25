@@ -6,6 +6,8 @@ Use the virtual movie without ``MuxAsset``, for example behind an HTTP server.
 
 ``MuxAsset`` already serves a movie to AVFoundation through a resource loader.
 This is for other consumers of byte ranges, and for looking at what a file holds.
+For an `AVAssetResourceLoaderDelegate` of your own, see
+<doc:CustomSources#A-resource-loader-of-your-own>.
 
 ## Read the header, make the movie
 

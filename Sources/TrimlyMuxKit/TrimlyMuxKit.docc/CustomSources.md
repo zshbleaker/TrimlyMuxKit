@@ -127,6 +127,87 @@ public static func source(
 }
 ```
 
+## A resource loader of your own
+
+``MuxAsset`` answers AVFoundation on a queue of its own, where reading blocks. If
+your app already delivers bytes when they arrive, such as through a network layer
+with its own cache, priorities and read-ahead, keep that and write the
+`AVAssetResourceLoaderDelegate` yourself. The library makes the movie, your loader
+serves it. The program `Snippets/LoadAMovie.swift` is a complete one that never
+blocks.
+
+Make the movie with a ``MuxMovieCache``, which scans with a ``MuxSource`` and keeps
+the index, or with ``MuxMovie/init(pcm:byteCount:)`` for raw PCM. Then give an
+asset a URL of a scheme of your own, so that AVFoundation asks your delegate for
+everything:
+
+```swift
+// The scan reads with a reader that may block, such as one for the same server.
+let movie = try await MuxMovieCache.shared.movie(for: MuxSource(url: movieURL, format: .matroska))
+
+let loader = MovieLoader(movie: movie, file: try RemoteFile(url: movieURL))
+// A scheme that AVFoundation does not know, so that it asks the delegate.
+let asset = AVURLAsset(url: URL(string: "loadamovie://asset/movie.mov")!)
+// AVFoundation holds the delegate weakly: keep it as long as you use the asset.
+asset.resourceLoader.setDelegate(loader, queue: loader.queue)
+```
+
+AVFoundation first asks what it is dealing with. It is a QuickTime movie, as long
+as the movie and not as long as your file:
+
+```swift
+if let info = loadingRequest.contentInformationRequest {
+    info.contentType = AVFileType.mov.rawValue
+    info.contentLength = movie.contentLength
+    info.isByteRangeAccessSupported = true
+}
+```
+
+Then it asks for ranges of the movie, and every offset of a request is one of the
+movie. ``MuxMovie/segments(in:)`` takes a range apart into bytes that are in
+memory, which you answer at once, and ranges of your file, which you answer when
+they are there. ``MuxMovie/sourceOffset(at:)`` is for the rest of your app, which
+knows the file and not the movie: it says where in the file a position of the
+movie is read from, to aim a read-ahead, to protect what is being read from
+eviction, or to show what is buffered. For bytes that are in memory it gives the
+position in the file that comes next, so 0 for the header.
+
+```swift
+// The request is at `offset` of the movie. Whatever fetches and caches the file
+// thinks in offsets of the file.
+file.readAhead(from: movie.sourceOffset(at: offset))
+switch movie.segments(in: offset..<min(end, offset + Self.sliceLength)).first {
+case .bytes(let bytes)?:
+    respond(id, with: bytes)
+case .source(let start, let count)?:
+    file.read(at: start, count: count, on: queue) { [weak self] result in
+        switch result {
+        case .success(let bytes): self?.respond(id, with: bytes)
+        case .failure(let error): self?.finish(id, error: error)
+        }
+    }
+case nil:
+    finish(id)
+}
+```
+
+The range that a stretch of the movie comes from is not a range of the file of the
+same length: the samples of one track can lie far apart. So ask
+``MuxMovie/segments(in:)`` what to read, and do not add a length to
+``MuxMovie/sourceOffset(at:)``.
+
+Some things to keep in mind:
+
+- A request can ask for everything to the end. Answer it in slices, and forget it
+  when the delegate is told that it is cancelled. What arrives for it later is
+  dropped.
+- `isEntireLengthAvailableOnDemand` on the content information request says that
+  any range can be had at once. AVFoundation then asks shortly before it needs the
+  bytes and keeps little ahead, so a late answer stalls the picture. Set it only if
+  your source is quick or you buffer yourself.
+- ``MuxMovie/contentLength`` and the movie belong to the file as it was scanned. If
+  the file changes, make them anew.
+
 ## Errors
 
 An error that your reader throws is passed on as it is by
