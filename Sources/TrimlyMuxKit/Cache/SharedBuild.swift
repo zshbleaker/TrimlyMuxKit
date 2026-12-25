@@ -31,8 +31,8 @@ final class SharedBuild: @unchecked Sendable {
     /// Whether every caller has given up.
     var isAbandoned: Bool {
         // The closures are not the library's, so they run without the lock held.
-        let callers = condition.withLock { Array(callers.values) }
-        return callers.allSatisfy { $0() }
+        let checks = condition.withLock { Array(callers.values) }
+        return checks.allSatisfy { $0() }
     }
 
     /// Says that there is no index, so that a scan comes next, or the wait for its turn.
