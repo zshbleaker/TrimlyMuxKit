@@ -48,7 +48,7 @@ struct MovieHeaderPassTests {
         expected.u64(1005)
         expected.u64(0x0000_00FF_FFFF_FFFF + 1000)
         expected.u64(7)
-        #expect(w.bytes == expected.bytes)
+        expectSame(w.bytes, expected.bytes)
 
         var overflowing = QuickTimeBoxWriter()
         overflowing.markU64Run(count: 1)

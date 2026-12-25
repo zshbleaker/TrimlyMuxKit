@@ -31,7 +31,7 @@ struct PCMConverterTests {
             ]
             let data: [UInt8] = [12, 0, 0, 0, 3, 2, 1, 6, 5, 4, 9, 8, 7, 12, 11, 10]
             let expected = Data(Array("RIFF".utf8) + riffSize + Array("WAVEfmt ".utf8) + description + Array("data".utf8) + data)
-            #expect(try Data(contentsOf: output) == expected)
+            expectSame(try Data(contentsOf: output), expected)
         }
     }
 
@@ -50,7 +50,7 @@ struct PCMConverterTests {
             }
 
             let wav = try Data(contentsOf: fromFile)
-            #expect(try Data(contentsOf: fromClosure) == wav)
+            expectSame(try Data(contentsOf: fromClosure), wav)
             let width = format.encoding.bytesPerSample
             var samples = Array(Self.source.prefix(Self.source.count / format.bytesPerFrame * format.bytesPerFrame))
             if format.byteOrder == .big {

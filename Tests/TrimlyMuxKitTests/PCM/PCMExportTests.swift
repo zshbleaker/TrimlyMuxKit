@@ -47,7 +47,7 @@ extension AVFoundationTests {
                 #expect(result.bytes.count == expected.count)
                 // AVFoundation reverses the bytes of these by way of `Float`.
                 withKnownIssue("AVFoundation keeps 24 significant bits", isIntermittent: true) {
-                    #expect(result.bytes == expected)
+                    expectSame(result.bytes, expected)
                 } when: { !format.passthroughKeepsEverySample(writing: .little) }
             }
         }
@@ -66,12 +66,12 @@ extension AVFoundationTests {
                     start: CMTime(value: frames.lowerBound, timescale: scale), end: CMTime(value: frames.upperBound, timescale: scale)
                 )
                 let ofWhole = try await export(asset, whole, as: .wav, to: directory.appending(component: "whole.wav"))
-                #expect(ofWhole.bytes == expected(format, frames: frames, like: ofWhole))
+                expectSame(ofWhole.bytes, expected(format, frames: frames, like: ofWhole))
                 // Samples that are copied come out the same from the range as it is. `uint8`
                 // and big-endian ones are converted, and then touched ones are taken too.
                 guard format.byteOrder == .little, format.encoding != .uint8 else { return }
                 let ofCut = try await export(asset, cut, as: .wav, to: directory.appending(component: "cut.wav"))
-                #expect(ofCut.bytes == ofWhole.bytes)
+                expectSame(ofCut.bytes, ofWhole.bytes)
             }
         }
 
@@ -85,7 +85,7 @@ extension AVFoundationTests {
                 try copy.insertTimeRange(range(format), of: track, at: .zero)
                 let direct = try await export(asset, range(format), as: .wav, to: directory.appending(component: "direct.wav"))
                 let composed = try await export(composition, nil, as: .wav, to: directory.appending(component: "composed.wav"))
-                #expect(composed.bytes == direct.bytes)
+                expectSame(composed.bytes, direct.bytes)
             }
         }
 
@@ -95,7 +95,7 @@ extension AVFoundationTests {
                 let result = try await export(
                     serve(format), range(format), as: .mov, to: directory.appending(component: "clip.mov")
                 )
-                #expect(result.bytes == expected(format, like: result))
+                expectSame(result.bytes, expected(format, like: result))
             }
         }
 
@@ -111,7 +111,7 @@ extension AVFoundationTests {
                     source.subdata(in: Int(start + range.lowerBound)..<Int(start + range.upperBound))
                 }
                 let result = try await DecodedPCM.read(AVURLAsset(url: clip), as: .stored)
-                #expect(result.bytes == expected(format, like: result))
+                expectSame(result.bytes, expected(format, like: result))
             }
         }
     }

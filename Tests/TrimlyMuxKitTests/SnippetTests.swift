@@ -124,11 +124,11 @@ extension AVFoundationTests {
                 #expect(printed.contains("1.00 s"), "\(printed)")
                 for name in ["exported.wav", "converted.wav", "streamed.wav"] {
                     let asset = AVURLAsset(url: directory.appending(path: name))
-                    #expect(try await DecodedPCM.read(asset, as: .stored).bytes == samples, "\(name)")
+                    expectSame(try await DecodedPCM.read(asset, as: .stored).bytes, samples, name)
                 }
                 // From 151/600 s on, for 301/600 s.
                 let clip = AVURLAsset(url: directory.appending(path: "clip.wav"))
-                #expect(try await DecodedPCM.read(clip, as: .stored).bytes == PCMPattern(format: format).data(frames: 12_080..<36_160))
+                expectSame(try await DecodedPCM.read(clip, as: .stored).bytes, PCMPattern(format: format).data(frames: 12_080..<36_160))
             }
         }
 

@@ -30,7 +30,7 @@ extension AVFoundationTests {
             #expect(try await asset.load(.duration) == duration)
 
             let stored = try await DecodedPCM.read(asset, as: .stored)
-            #expect(stored.bytes == source)
+            expectSame(stored.bytes, source)
             #expect(stored.channels == format.channels)
             #expect(stored.sampleRate == Double(format.sampleRate))
 
@@ -38,7 +38,7 @@ extension AVFoundationTests {
             #expect(decoded.start == .zero)
             // AVFoundation decodes 32-bit integers by way of `Float`, which rounds them.
             if format.encoding != .int32 {
-                #expect(decoded.samples == pattern.decoded(frames: 0..<frames))
+                expectSame(decoded.samples, pattern.decoded(frames: 0..<frames))
             }
 
             try await withTemporaryDirectory { directory in
@@ -49,7 +49,7 @@ extension AVFoundationTests {
                 let wavAsset = AVURLAsset(url: wav)
                 #expect(try await wavAsset.load(.duration) == duration)
                 let expected = try await DecodedPCM.read(wavAsset, as: .decoded(isFloat: format.encoding.isFloat))
-                #expect(decoded.bytes == expected.bytes)
+                expectSame(decoded.bytes, expected.bytes)
                 #expect(decoded.channels == expected.channels)
                 #expect(decoded.sampleRate == expected.sampleRate)
             }
@@ -67,7 +67,7 @@ extension AVFoundationTests {
             )
             let stored = try await DecodedPCM.read(asset, as: .stored, timeRange: range)
             #expect(stored.start == range.start)
-            #expect(stored.bytes == pattern.data(frames: frames))
+            expectSame(stored.bytes, pattern.data(frames: frames))
         }
 
         @Test("a file of more than 4 GB plays to its end", arguments: [PCMFormat.ByteOrder.little, .big])
@@ -84,7 +84,7 @@ extension AVFoundationTests {
             let range = CMTimeRange(start: CMTime(value: last.lowerBound, timescale: 96_000), end: duration)
             let decoded = try await DecodedPCM.read(asset, as: .decoded(isFloat: false), timeRange: range)
             #expect(decoded.start == range.start)
-            #expect(decoded.samples == PCMPattern(format: format).decoded(frames: last))
+            expectSame(decoded.samples, PCMPattern(format: format).decoded(frames: last))
         }
 
         /// With one frame more, AVFoundation finds no track. This fails if the limit is
@@ -99,7 +99,7 @@ extension AVFoundationTests {
             let last = (frames - 1_000)..<frames
             let range = CMTimeRange(start: CMTime(value: last.lowerBound, timescale: 48_000), end: duration)
             let stored = try await DecodedPCM.read(asset, as: .stored, timeRange: range)
-            #expect(stored.bytes == PCMPattern(format: format).data(frames: last))
+            expectSame(stored.bytes, PCMPattern(format: format).data(frames: last))
 
             for byteCount in [frames + 1, Int64.max] {
                 #expect(performing: { try MuxMovie(pcm: format, byteCount: byteCount) }, throws: {
