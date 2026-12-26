@@ -17,6 +17,12 @@ player.play()
 The asset is an `AVURLAsset`, so `AVPlayer`, `AVAssetReader`,
 `AVAssetImageGenerator` and `AVAssetExportSession` work with it.
 
+On iOS, `AVAssetImageGenerator` can refuse VP9 with `AVError.noSourceTrack`
+even when playback works. Use `CompressedFrameDecoder.images(asset:at:maximumSize:)`
+for flat video. It tries the generator first and falls back to VideoToolbox on
+that error. The fallback needs an available decoder and reads the first video
+track directly, so it cannot reproduce a video composition.
+
 ## Topics
 
 ### Opening files

@@ -38,6 +38,12 @@ The asset works with `AVAssetImageGenerator`, `AVAssetReader` and
 audio as they are. Some file types refuse some codecs, for example MP4 refuses
 Vorbis in passthrough.
 
+On iOS, `AVAssetImageGenerator` can refuse VP9 with `AVError.noSourceTrack`
+even when playback works. Use `CompressedFrameDecoder.images(asset:at:maximumSize:)`
+for flat video. It tries the generator first and falls back to VideoToolbox on
+that error. The fallback needs an available decoder and reads the first video
+track directly, so it cannot reproduce a video composition.
+
 A thumbnail of a file that was never opened costs a scan of all of it. For a list
 of files, see ``MuxMovieCache/Policy/cachedOnly``.
 

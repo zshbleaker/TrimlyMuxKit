@@ -22,6 +22,12 @@ so `AVAssetReader`, `AVAssetImageGenerator` and `AVAssetExportSession` work with
 it too. For a file that is not Matroska, `MuxAsset.make` returns a plain
 `AVURLAsset`.
 
+On iOS, `AVAssetImageGenerator` can refuse VP9 with `AVError.noSourceTrack`
+even when playback works. Use `CompressedFrameDecoder.images(asset:at:maximumSize:)`
+for flat video. It tries the generator first and falls back to VideoToolbox on
+that error. The fallback needs an available decoder and reads the first video
+track directly, so it cannot reproduce a video composition.
+
 ### Index first, with progress
 
 The first time a Matroska file is opened, all of it is scanned. To show how far
@@ -222,7 +228,7 @@ let package = Package(
     name: "MyTool",
     platforms: [.macOS(.v15)],
     dependencies: [
-        .package(url: "https://github.com/zshbleaker/TrimlyMuxKit", from: "1.1.0"),
+        .package(url: "https://github.com/zshbleaker/TrimlyMuxKit", from: "1.2.0"),
     ],
     targets: [
         .executableTarget(
@@ -235,7 +241,7 @@ let package = Package(
 
 In Xcode: File > Add Package Dependencies, enter
 `https://github.com/zshbleaker/TrimlyMuxKit`, keep the rule Up to Next Major
-Version from 1.1.0, and add the `TrimlyMuxKit` product to your target.
+Version from 1.2.0, and add the `TrimlyMuxKit` product to your target.
 
 ### A dynamic library
 

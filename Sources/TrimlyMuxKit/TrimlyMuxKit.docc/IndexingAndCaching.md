@@ -117,6 +117,12 @@ func thumbnail(of source: MuxSource, cache: MuxMovieCache) async throws -> CGIma
 }
 ```
 
+On iOS, `AVAssetImageGenerator` can refuse VP9 with `AVError.noSourceTrack`
+even when playback works. Use `CompressedFrameDecoder.images(asset:at:maximumSize:)`
+for flat video. It tries the generator first and falls back to VideoToolbox on
+that error. The fallback needs an available decoder and reads the first video
+track directly, so it cannot reproduce a video composition.
+
 ## Seeing what happens
 
 The cache logs to the unified logging system. To get the messages yourself:

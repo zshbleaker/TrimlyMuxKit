@@ -3,6 +3,11 @@
 All notable changes to this package are described here. It follows
 [Semantic Versioning](https://semver.org).
 
+## [1.2.0] - 2026-12-27
+
+Adds CompressedFrameDecoder for still images, with a VideoToolbox fallback
+when the system image generator refuses a VP9 track on iOS.
+
 ## [1.1.2] - 2026-12-26
 
 ### Added
