@@ -73,7 +73,9 @@ samples it has to convert, it also takes those that a range only touches.
 ## A WAV file without AVFoundation
 
 ``PCMConverter`` writes a WAV file, little-endian, with every bit of the source.
-A WAV file ends at 4 GB.
+The sizes in a WAV file end at 4 GB, so a longer one is written as RF64, a WAV
+file with sizes of 64 bits. AVFoundation reads it, but a program that knows only
+plain WAV files does not.
 
 ```swift
 try PCMConverter.writeWAV(from: rawURL, format: format, to: convertedURL)

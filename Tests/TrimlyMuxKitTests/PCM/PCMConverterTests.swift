@@ -82,28 +82,79 @@ struct PCMConverterTests {
         }
     }
 
-    @Test("more than a WAV file can hold")
-    func tooLarge() async throws {
+    @Test("up to the limit of 32 bits it is a plain WAV, above it RF64")
+    func header() throws {
+        let format = PCMFormat(encoding: .int24, byteOrder: .big, sampleRate: 96_000, channels: 2)
+        let plain = try WAVLayout(format: format, byteCount: 4_294_967_250)
+        #expect(plain.sourceByteCount == 4_294_967_250)
+        #expect(plain.header.count == 44)
+        #expect(plain.header.prefix(8) == Data(Array("RIFF".utf8) + [0xF6, 0xFF, 0xFF, 0xFF]))
+        #expect(plain.header.suffix(4) == Data([0xD2, 0xFF, 0xFF, 0xFF]))
+
+        // One frame more, which makes 0x2AAA_AAA4 of them.
+        let long = try WAVLayout(format: format, byteCount: 4_294_967_256)
+        #expect(long.sourceByteCount == 4_294_967_256)
+        let unknown: [UInt8] = [0xFF, 0xFF, 0xFF, 0xFF]
+        let sizes: [UInt8] = [
+            28, 0, 0, 0,
+            0x20, 0, 0, 0, 1, 0, 0, 0,  // the file without its first 8 bytes
+            0xD8, 0xFF, 0xFF, 0xFF, 0, 0, 0, 0,  // the samples in bytes
+            0xA4, 0xAA, 0xAA, 0x2A, 0, 0, 0, 0,  // the frames
+            0, 0, 0, 0,  // no sizes of other chunks
+        ]
+        let description: [UInt8] = [16, 0, 0, 0, 1, 0, 2, 0, 0, 0x77, 1, 0, 0, 0xCA, 8, 0, 6, 0, 24, 0]
+        let expected = Array("RF64".utf8) + unknown + Array("WAVEds64".utf8) + sizes
+            + Array("fmt ".utf8) + description + Array("data".utf8) + unknown
+        #expect(Array(long.header) == expected)
+    }
+
+    @Test("the limit is the same for every length of a frame")
+    func limit() throws {
         let mono = PCMFormat(encoding: .uint8, sampleRate: 8_000, channels: 1)
         let limit = Int64(UInt32.max) - 44
-        #expect(try WAVLayout(format: mono, byteCount: limit).sourceByteCount == limit)
+        #expect(try WAVLayout(format: mono, byteCount: limit).header.count == 44)
+        #expect(try WAVLayout(format: mono, byteCount: limit + 1).header.count == 80)
+        // No length is too much, and none overflows.
+        #expect(try WAVLayout(format: mono, byteCount: .max).sourceByteCount == .max)
+    }
+
+    /// Stops after the first piece, so nothing near 4 GB is written.
+    @Test("a source of more than 4 GB is converted")
+    func beyond4GB() async throws {
+        struct Enough: Error {}
+        let byteCount: Int64 = 5_000_000_000
+        let header = try WAVLayout(format: Self.stereo, byteCount: byteCount).header
         try await withTemporaryDirectory { directory in
-            let raw = directory.appending(component: "in.pcm")
-            let output = directory.appending(component: "out.wav")
-            try Data().write(to: raw)
-            // A sparse file, which takes no space.
-            let handle = try FileHandle(forWritingTo: raw)
-            try handle.truncate(atOffset: UInt64(limit + 1))
-            try handle.close()
-            #expect(throws: MuxError.tooLargeForWAV) { try PCMConverter.writeWAV(from: raw, format: mono, to: output) }
-            for byteCount in [limit + 1, Int64.max] {
-                await #expect(throws: MuxError.tooLargeForWAV) {
-                    try await PCMConverter.writeWAV(byteCount: byteCount, format: mono, to: output) { _ in
-                        Issue.record("nothing is to be read")
-                        return Data()
+            func firstBytes() throws -> Data {
+                let name = try files(in: directory).first { $0.hasSuffix(".partial") }
+                let file = try FileHandle(forReadingFrom: directory.appending(component: name ?? "none"))
+                defer { try? file.close() }
+                return try file.read(upToCount: 84) ?? Data()
+            }
+            await #expect(throws: Enough.self) {
+                try await PCMConverter.writeWAV(byteCount: byteCount, format: Self.stereo, to: directory.appending(component: "a.wav")) {
+                    guard $0.lowerBound == 0 else {
+                        #expect(try firstBytes() == header + Data([7, 7, 7, 7]))
+                        throw Enough()
                     }
+                    return Data(repeating: 7, count: $0.count)
                 }
             }
+
+            let raw = directory.appending(component: "in.pcm")
+            try Data(repeating: 7, count: 4).write(to: raw)
+            // A sparse file, which takes no space.
+            truncate(raw.path, off_t(byteCount))
+            var asked = 0
+            #expect(throws: MuxError.cancelled) {
+                try PCMConverter.writeWAV(from: raw, format: Self.stereo, to: directory.appending(component: "b.wav")) {
+                    asked += 1
+                    guard asked == 2 else { return false }
+                    #expect((try? firstBytes()) == header + Data([7, 7, 7, 7]))
+                    return true
+                }
+            }
+            #expect(asked == 2)
             #expect(try files(in: directory) == ["in.pcm"])
         }
     }

@@ -9,6 +9,10 @@ import Foundation
 /// is the only one a WAV file has. A partial frame at the end of the source is left
 /// out.
 ///
+/// The sizes in a WAV file end at 4 GB. A longer one is written as RF64 (EBU Tech
+/// 3306), which is a WAV file with sizes of 64 bits, also named `.wav`. AVFoundation
+/// reads it. A program that knows only plain WAV files does not.
+///
 /// The file is written beside its destination and renamed when it is complete,
 /// replacing what is there. If anything fails, or the conversion is cancelled,
 /// nothing is left behind and an existing file stays. The directory has to exist. The
@@ -27,9 +31,8 @@ public enum PCMConverter {
     ///   - isCancelled: Asked again and again. Return `true` to stop. By default it is
     ///     whether the current task is cancelled, if there is one.
     /// - Throws: ``MuxError/invalidPCMFormat(_:)``, ``MuxError/emptyPCM``,
-    ///   ``MuxError/tooLargeForWAV``, ``MuxError/truncated(offset:)`` if the file gets
-    ///   shorter meanwhile, ``MuxError/cancelled``, and what reading and writing
-    ///   throw.
+    ///   ``MuxError/truncated(offset:)`` if the file gets shorter meanwhile,
+    ///   ``MuxError/cancelled``, and what reading and writing throw.
     public static func writeWAV(
         from source: URL,
         format: PCMFormat,
@@ -90,10 +93,9 @@ public enum PCMConverter {
     ///   - read: Returns the bytes of the source in a range, all of them. The ranges
     ///     follow each other, and have a length of about 2 MB.
     /// - Throws: ``MuxError/invalidPCMFormat(_:)``, ``MuxError/emptyPCM``,
-    ///   ``MuxError/tooLargeForWAV``, ``MuxError/truncated(offset:)`` if `read` returns
-    ///   too few bytes, ``MuxError/malformed(_:)`` if it returns too many,
-    ///   `CancellationError` if the task is cancelled, and what `read` and writing
-    ///   throw.
+    ///   ``MuxError/truncated(offset:)`` if `read` returns too few bytes,
+    ///   ``MuxError/malformed(_:)`` if it returns too many, `CancellationError` if the
+    ///   task is cancelled, and what `read` and writing throw.
     public static func writeWAV(
         byteCount: Int64,
         format: PCMFormat,

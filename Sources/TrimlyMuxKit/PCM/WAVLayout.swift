@@ -1,7 +1,11 @@
 import Foundation
 
-/// What the WAV file of a raw PCM file consists of: a header of 44 bytes, then the
-/// samples in little-endian byte order.
+/// What the WAV file of a raw PCM file consists of: a header, then the samples in
+/// little-endian byte order.
+///
+/// The header has 44 bytes, and sizes of 32 bits in it. For more samples than those can
+/// count it is that of RF64 (EBU Tech 3306), with 80 bytes: the same chunks, and before
+/// them a `ds64` chunk that has the sizes in 64 bits.
 struct WAVLayout {
     /// The bytes of the source that are taken, which end with its last whole frame.
     let sourceByteCount: Int64
@@ -11,27 +15,42 @@ struct WAVLayout {
     /// The length of the samples whose bytes are to be reversed, if they are.
     private let swappedWidth: Int?
 
-    static let headerByteCount = 44
-    /// The sizes in the header have 32 bits. The larger one is of the file without
-    /// its first 8 bytes; the limit is a few bytes below what would fit.
-    static let maximumSampleByteCount = Int64(UInt32.max) - Int64(headerByteCount)
+    /// The most samples, in bytes, of a file with sizes of 32 bits. The larger size is
+    /// that of the file without its first 8 bytes; the limit is a few bytes below what
+    /// would fit.
+    static let maximumPlainByteCount = Int64(UInt32.max) - 44
+    /// Stands in RF64 where a size of 32 bits would be, and refers to the `ds64` chunk.
+    private static let sizeIsIn64Bits = UInt32.max
 
     init(format: PCMFormat, byteCount: Int64) throws {
         let frameCount = try format.frameCount(byteCount: byteCount)
         guard frameCount > 0 else { throw MuxError.emptyPCM }
         let bytesPerFrame = format.bytesPerFrame
         sourceByteCount = frameCount * Int64(bytesPerFrame)
-        guard sourceByteCount <= Self.maximumSampleByteCount else { throw MuxError.tooLargeForWAV }
         self.chunkByteCount = (2 << 20) / bytesPerFrame * bytesPerFrame
         let bytesPerSample = format.encoding.bytesPerSample
         swappedWidth = format.byteOrder == .big && bytesPerSample > 1 ? bytesPerSample : nil
 
-        // None of the conversions can trap: the format is valid, and the length was
-        // checked.
+        // None of the conversions can trap: the format is valid, and the length is
+        // positive and in the plain header below its limit.
+        let isRF64 = sourceByteCount > Self.maximumPlainByteCount
         var writer = LittleEndianWriter()
-        writer.fourCC("RIFF")
-        writer.uint32(UInt32(Self.headerByteCount - 8) + UInt32(sourceByteCount))
-        writer.fourCC("WAVE")
+        if isRF64 {
+            writer.fourCC("RF64")
+            writer.uint32(Self.sizeIsIn64Bits)
+            writer.fourCC("WAVE")
+            writer.fourCC("ds64")
+            writer.uint32(28)
+            writer.uint64(80 - 8 + UInt64(sourceByteCount))
+            writer.uint64(UInt64(sourceByteCount))
+            writer.uint64(UInt64(frameCount))
+            // The number of other chunks with a size of 64 bits.
+            writer.uint32(0)
+        } else {
+            writer.fourCC("RIFF")
+            writer.uint32(44 - 8 + UInt32(sourceByteCount))
+            writer.fourCC("WAVE")
+        }
         writer.fourCC("fmt ")
         writer.uint32(16)
         writer.uint16(format.encoding.isFloat ? 3 : 1)
@@ -41,7 +60,7 @@ struct WAVLayout {
         writer.uint16(UInt16(bytesPerFrame))
         writer.uint16(UInt16(bytesPerSample * 8))
         writer.fourCC("data")
-        writer.uint32(UInt32(sourceByteCount))
+        writer.uint32(isRF64 ? Self.sizeIsIn64Bits : UInt32(sourceByteCount))
         header = writer.data
     }
 
@@ -49,7 +68,7 @@ struct WAVLayout {
     /// end.
     func chunk(at offset: Int64) -> Range<Int64>? {
         guard offset < sourceByteCount else { return nil }
-        return offset..<min(offset + Int64(chunkByteCount), sourceByteCount)
+        return offset..<(offset + min(Int64(chunkByteCount), sourceByteCount - offset))
     }
 
     /// Turns whole samples of the source into those of the WAV file.

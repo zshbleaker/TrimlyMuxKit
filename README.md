@@ -184,6 +184,8 @@ played does not open, rather than opening as a sound file.
 - **A raw PCM file can hold 2³¹ − 1 frames**, about 12 hours at 48 kHz.
 - **Big-endian `int32` and `float64` PCM exported to WAV through AVFoundation
   keeps 24 bits.** `PCMConverter` writes a WAV file that keeps them all.
+- **A WAV file of more than 4 GB is written as RF64**, which a program that
+  knows only plain WAV files does not read.
 - **AVFoundation's errors are general**, such as that a file is damaged.
   `MuxMovieCache.movie(for:)` throws the actual one.
 - **A Matroska file that is cut off**, or damaged after its header, plays up to

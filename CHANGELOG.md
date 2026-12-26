@@ -3,6 +3,18 @@
 All notable changes to this package are described here. It follows
 [Semantic Versioning](https://semver.org).
 
+## [1.1.2] - 2026-12-26
+
+### Added
+
+- `PCMConverter` writes a WAV file of more than 4 GB, as RF64 (EBU Tech 3306).
+  Up to that size the files are those of 1.1.1, byte for byte.
+
+### Changed
+
+- `MuxError.tooLargeForWAV` is not thrown any more. The case stays, so that code
+  which handles it compiles.
+
 ## [1.1.1] - 2026-12-25
 
 ### Changed
@@ -57,6 +69,7 @@ All notable changes to this package are described here. It follows
 - DocC documentation, programs in `Snippets/` and an SMB player in
   `Examples/SMBPlayer`.
 
+[1.1.2]: https://github.com/zshbleaker/TrimlyMuxKit/releases/tag/1.1.2
 [1.1.1]: https://github.com/zshbleaker/TrimlyMuxKit/releases/tag/1.1.1
 [1.1.0]: https://github.com/zshbleaker/TrimlyMuxKit/releases/tag/1.1.0
 [1.0.1]: https://github.com/zshbleaker/TrimlyMuxKit/releases/tag/1.0.1

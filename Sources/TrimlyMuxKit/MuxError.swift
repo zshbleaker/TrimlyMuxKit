@@ -39,8 +39,9 @@ public enum MuxError: Error, Equatable, Sendable {
     case invalidPCMFormat(String)
     /// A raw PCM file holds no whole frame.
     case emptyPCM
-    /// The samples do not fit into a WAV file, which ends at 4 GB. A ``MuxMovie``
-    /// can be larger, see ``MuxMovie/init(pcm:byteCount:)``.
+    /// The samples do not fit into a WAV file.
+    ///
+    /// Not thrown since 1.1.2: ``PCMConverter`` writes a file of more than 4 GB as RF64.
     case tooLargeForWAV
 }
 

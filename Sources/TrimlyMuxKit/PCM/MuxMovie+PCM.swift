@@ -5,7 +5,7 @@ extension MuxMovie {
     ///
     /// ``MuxAsset`` does this for you. Nothing is read for it, since the length of the file and the format say
     /// everything. The samples are played as they are in the file, in either byte
-    /// order. Unlike a WAV file, the movie may be larger than 4 GB.
+    /// order. The movie may be larger than 4 GB.
     ///
     /// ```swift
     /// let format = PCMFormat(encoding: .int24, byteOrder: .big, sampleRate: 96_000, channels: 2)
