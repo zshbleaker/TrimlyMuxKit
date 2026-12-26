@@ -54,4 +54,8 @@ if let error = item.error {
     print("cannot play: \(error.localizedDescription)")
     exit(1)
 }
+guard item.status == .readyToPlay, item.currentTime() >= item.duration else {
+    print("playback timed out")
+    exit(1)
+}
 print(String(format: "played %.1f s", item.currentTime().seconds))

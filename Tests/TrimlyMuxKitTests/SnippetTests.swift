@@ -100,16 +100,22 @@ extension AVFoundationTests {
             return printed
         }
 
+        // The player clock can advance past the end before the poll observes it.
+        // The snippet prints tenths of a second.
+        private func reachedEnd(_ output: String) -> Bool {
+            output.split(separator: "\n").contains { $0 == "played 2.0 s" || $0 == "played 2.1 s" }
+        }
+
         @Test("PlayMatroskaWithAVPlayer plays a file to its end")
         func play() async throws {
             try await withTemporaryDirectory { home in
                 let indexed = try await run("PlayMatroskaWithAVPlayer", [MKVFixtures.url("h264_bframes_aac.mkv").path], home: home)
                 #expect(indexed.contains("indexing 100 %"), "\(indexed)")
-                #expect(indexed.contains("played 2.0 s"), "\(indexed)")
+                #expect(reachedEnd(indexed), "\(indexed)")
                 // A virtual machine has no VP9 decoder.
                 let name = MuxDecoders.decodesVP9 ? "vp9_opus.webm" : "h264_bframes_aac.mkv"
                 let direct = try await run("PlayMatroskaWithAVPlayer", ["--no-index", MKVFixtures.url(name).path], home: home)
-                #expect(direct.contains("played 2.0 s"), "\(direct)")
+                #expect(reachedEnd(direct), "\(direct)")
             }
         }
 

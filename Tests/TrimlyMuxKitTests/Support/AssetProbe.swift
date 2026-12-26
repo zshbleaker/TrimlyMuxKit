@@ -101,7 +101,7 @@ enum AssetProbe {
         let reader = try AVAssetReader(asset: asset)
         let output = AVAssetReaderTrackOutput(track: track, outputSettings: settings)
         reader.add(output)
-        #expect(reader.startReading())
+        guard reader.startReading() else { throw try #require(reader.error) }
         while let buffer = await output.nextSampleBuffer() { body(buffer) }
         #expect(reader.status == .completed, "\(String(describing: reader.error))")
     }
