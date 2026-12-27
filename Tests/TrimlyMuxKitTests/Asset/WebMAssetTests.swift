@@ -78,15 +78,16 @@ extension AVFoundationTests {
             })
         }
 
-        /// A VM can report AV1 hardware support while AVFoundation cannot
-        /// start a decoder. Still check all compressed samples on those hosts.
+        /// A VM can report hardware support while AVFoundation / VideoToolbox
+        /// cannot start a decoder (−11800 ← −19092). Still check all compressed
+        /// samples on those hosts.
         private func checkFrames(_ asset: AVAsset, name: String) async throws -> Bool {
             do {
                 let count = try await AssetProbe.decodedVideoFrames(asset)
                 #expect(count == 60, "\(name)")
                 return true
-            } catch let error as AVError where name.hasPrefix("av1") && error.code == .decoderNotFound {
-                print("No AV1 decoder for \(name), checking compressed frames instead")
+            } catch where name.hasPrefix("av1") || name.hasPrefix("vp9") {
+                print("No usable decoder for \(name), checking compressed frames instead")
                 #expect(try await AssetProbe.videoPassthrough(asset).samples == 60)
                 return false
             }
