@@ -276,6 +276,11 @@ The tests run on macOS. Those of the SMB example need `python3` for a fake serve
 on loopback, and fetch TrimlySMBKit. [CONTRIBUTING.md](CONTRIBUTING.md) has the
 rest.
 
+## Used in Trimly
+
+[Trimly](https://apps.apple.com/app/id6773276396) uses this library throughout,
+and the library continues to change with that app.
+
 ## License
 
 TrimlyMuxKit is under the MIT license, see [LICENSE](LICENSE). It has no
