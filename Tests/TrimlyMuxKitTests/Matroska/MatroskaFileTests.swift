@@ -112,8 +112,13 @@ struct MatroskaFileTests {
         let file = try MatroskaFile(reader: reader)
         let movie = try file.makeMovie(index: try file.makeIndex())
 
+        #expect(movie.firstSegment(in: -5..<4) == movie.segments(in: -5..<4).first)
+        #expect(movie.firstSegment(in: 0..<0) == nil)
+        var offset: Int64 = 0
         var assembled = Data()
         for segment in movie.segments(in: 0..<movie.contentLength) {
+            #expect(movie.firstSegment(in: offset..<movie.contentLength) == segment)
+            offset += Int64(segment.count)
             switch segment {
             case .bytes(let bytes): assembled += bytes
             case .source(let offset, let count): assembled += data[Int(offset)..<(Int(offset) + count)]

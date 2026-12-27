@@ -60,6 +60,15 @@ public struct MuxMovie: Sendable {
     /// - Parameter range: Offsets in the movie. What lies outside of the movie is
     ///   left out, so the result is empty past its end.
     public func segments(in range: Range<Int64>) -> [Segment] {
+        collectSegments(in: range, firstOnly: false)
+    }
+
+    /// The first piece of the clipped range, without walking later samples.
+    public func firstSegment(in range: Range<Int64>) -> Segment? {
+        collectSegments(in: range, firstOnly: true).first
+    }
+
+    private func collectSegments(in range: Range<Int64>, firstOnly: Bool) -> [Segment] {
         let headerLength = Int64(header.count)
         let lower = max(range.lowerBound, 0)
         let upper = min(range.upperBound, contentLength)
@@ -69,12 +78,14 @@ public struct MuxMovie: Sendable {
         if cursor < headerLength {
             let end = min(upper, headerLength)
             segments.append(.bytes(header.subdata(in: Int(cursor)..<Int(end))))
+            if firstOnly { return segments }
             cursor = end
         }
         let sourceEnd = headerLength + sourceLength
         if cursor < upper, cursor < sourceEnd {
             let end = min(upper, sourceEnd)
             segments.append(.source(offset: cursor - headerLength, count: Int(end - cursor)))
+            if firstOnly { return segments }
             cursor = end
         }
         guard cursor < upper, var entry = prefixed.entry(containing: cursor - sourceEnd) else { return segments }
@@ -87,12 +98,14 @@ public struct MuxMovie: Sendable {
                 let prefix = rule.prefix(storedSize: size)
                 let end = min(upper, prefixEnd)
                 segments.append(.bytes(prefix.subdata(in: Int(cursor - entryStart)..<Int(end - entryStart))))
+                if firstOnly { return segments }
                 cursor = end
             }
             let entryEnd = prefixEnd + Int64(size)
             if cursor < upper, cursor < entryEnd {
                 let end = min(upper, entryEnd)
                 segments.append(.source(offset: prefixed.sourceOffsets[entry] + (cursor - prefixEnd), count: Int(end - cursor)))
+                if firstOnly { return segments }
                 cursor = end
             }
             entry += 1

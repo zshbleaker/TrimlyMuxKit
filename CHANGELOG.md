@@ -3,6 +3,10 @@
 All notable changes to this package are described here. It follows
 [Semantic Versioning](https://semver.org).
 
+## [1.2.1] - 2026-12-27
+
+Add MuxMovie.firstSegment(in:) for incremental readers and clarify identifier reuse.
+
 ## [1.2.0] - 2026-12-27
 
 Adds CompressedFrameDecoder for still images, with a VideoToolbox fallback

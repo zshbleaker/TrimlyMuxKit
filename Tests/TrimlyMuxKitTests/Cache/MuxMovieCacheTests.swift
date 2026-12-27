@@ -86,6 +86,19 @@ struct MuxMovieCacheTests {
         }
     }
 
+    @Test func noIdentifierChecksEqualLengthReplacements() async throws {
+        var first = try MKVFixtures.data("h264_bframes_aac.mkv")
+        let second = try MKVFixtures.data("h264_flac.mkv")
+        try #require(first.count <= second.count)
+        first.append(Data(count: second.count - first.count))
+        let cache = memoryCache()
+        let a = try await cache.movie(for: source(MuxDataReader(first)))
+        let b = try await cache.movie(for: source(MuxDataReader(second)))
+        let baseline = try await memoryCache().movie(for: source(MuxDataReader(second)))
+        #expect(b.header != a.header)
+        #expect(b.header == baseline.header)
+    }
+
     @Test("a file found once under another identifier is known under both")
     func twoIdentifiers() async throws {
         let data = try MKVFixtures.data("h264_mp3.mkv")

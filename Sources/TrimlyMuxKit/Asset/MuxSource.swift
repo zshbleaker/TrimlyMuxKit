@@ -35,12 +35,14 @@ public struct MuxSource: Sendable {
     ///
     /// ``MuxMovieCache`` finds the movie of a file it has opened before by this, the
     /// length and the modification date, without reading anything. If it is `nil`, the
-    /// header of the file is read each time.
+    /// header of the file is read each time. Omit the identifier if the same
+    /// location can refer to different files of equal length and date, including
+    /// when the date is missing or the account changes.
     public let identifier: String?
     /// When the file was last changed, if known. `nil` for a source made from a URL,
     /// where it is taken from the file on opening.
     ///
-    /// A cached index is used only for a file with the same date. Without one, a change
+    /// Disk lookup checks the date and header fingerprint. Without a date, a change
     /// that alters neither the length nor the header of the file goes unnoticed.
     public let modificationDate: Date?
     /// What the bytes come from, such as a disk or a server.
