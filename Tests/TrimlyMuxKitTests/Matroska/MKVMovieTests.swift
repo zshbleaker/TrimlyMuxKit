@@ -93,7 +93,7 @@ struct MKVMovieTests {
           arguments: ["aac_only.mka", "h264_bframes_aac.mkv"])
     func gaplessDeclaration(name: String) throws {
         let fields = try #require(try gaplessFields(try movie(name).3.header))
-        #expect(fields == [1024, 0, 94 * 1024])
+        #expect(fields == [Int64(1024), Int64(0), Int64(94 * 1024)])
     }
 
     @Test("no declaration without AAC", arguments: ["h264_flac.mkv", "h264_mp3.mkv", "prores_pcm.mkv", "h264_vfr.mkv"])
@@ -109,7 +109,7 @@ struct MKVMovieTests {
         let flac = try sources("h264_flac.mkv", numberedFrom: 2, where: { !$0.isVideo })
         try #require(aac.count == 1 && second.count == 1 && flac.count == 1)
         let matching = try QuickTimeMovieBuilder.build(tracks: aac + second, sourceLength: 1 << 20, durationNs: nil)
-        #expect(try gaplessFields(matching.header) == [1024, 0, 94 * 1024])
+        #expect(try gaplessFields(matching.header) == [Int64(1024), Int64(0), Int64(94 * 1024)])
         let mixed = try QuickTimeMovieBuilder.build(tracks: aac + flac, sourceLength: 1 << 20, durationNs: nil)
         #expect(try gaplessFields(mixed.header) == nil)
     }
